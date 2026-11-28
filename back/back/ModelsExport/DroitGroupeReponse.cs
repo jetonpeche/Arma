@@ -23,6 +23,7 @@ public sealed class DroitGroupeReponse
      public required bool PeutEditerCarte { get; set; }
      public required bool PeutGererFlotte { get; set; }
      public required bool PeutReinitialiserBoutique { get; set; }
+     public required bool PeutVoirLogs { get; set; }
      public required Droit[] ListeDroit { get; set; }
 }
 

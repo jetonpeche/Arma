@@ -20,6 +20,9 @@ export const connecterGuard: CanActivateFn = (route, state) =>
     if (routesAccèsLibre.includes(state.url)) 
         return true;
 
+    if (state.url == "/logs")
+        return utilisateur.droit?.peutVoirLogs ?? false;
+
     const urlCible = state.url == "/gestion-boutique" ? EUrl.Boutique : state.url;
 
     const droit = utilisateur.droit?.listeDroit?.find(x => urlCible.startsWith(x.routeGroupe, 1));

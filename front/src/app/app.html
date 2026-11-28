@@ -176,17 +176,23 @@
                 </a>
 
                 <!-- ACCÈS ADMINISTRATEUR (Hors dossier) -->
-                @if(droit())
+                @if(droit() || droitLogs())
                 {
                     <div class="admin-divider"></div>
-                    <a mat-list-item class="standalone-item" routerLink="droit-groupe" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-                        <mat-icon matListItemIcon class="admin-icon">security</mat-icon> 
-                        <span matListItemTitle>Habilitations</span>
-                    </a>
-                    <a mat-list-item class="standalone-item" routerLink="logs" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-                        <mat-icon matListItemIcon class="admin-icon">terminal</mat-icon> 
-                        <span matListItemTitle>Journaux d'audit</span>
-                    </a>
+                    @if(droit())
+                    {
+                        <a mat-list-item class="standalone-item" routerLink="droit-groupe" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                            <mat-icon matListItemIcon class="admin-icon">security</mat-icon> 
+                            <span matListItemTitle>Habilitations</span>
+                        </a>
+                    }
+                    @if(droitLogs())
+                    {
+                        <a mat-list-item class="standalone-item" routerLink="logs" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                            <mat-icon matListItemIcon class="admin-icon">terminal</mat-icon> 
+                            <span matListItemTitle>Journaux d'audit</span>
+                        </a>
+                    }
                 }
             }
             @else 

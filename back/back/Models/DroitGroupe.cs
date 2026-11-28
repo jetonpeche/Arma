@@ -26,6 +26,7 @@ public sealed class DroitGroupe
      public bool PeutEditerCarte { get; set; }
      public bool PeutGererFlotte { get; set; }
      public bool PeutReinitialiserBoutique { get; set; }
+     public bool PeutVoirLogs { get; set; }
 
      /// <summary>
      /// Droit pour chaque Route du groupe de route
@@ -50,6 +51,7 @@ public sealed class DroitGroupe
           PeutEditerCarte = PeutEditerCarte,
           PeutGererFlotte = PeutGererFlotte,
           PeutReinitialiserBoutique = PeutReinitialiserBoutique,
+          PeutVoirLogs = PeutVoirLogs,
           ListeDroit = trierRoutes ? [.. ListeDroit.OrderBy(y => y.RouteGroupe)] : [.. ListeDroit]
      };
 }

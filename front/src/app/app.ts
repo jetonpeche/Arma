@@ -76,6 +76,8 @@ export class App implements OnInit
         return this.authServ.RecupererDroit(EUrl.PropositionAchat)?.peutLire ?? false;
     });
 
+    protected droitLogs = computed(() => this.authServ.droitGroupe()?.peutVoirLogs ?? false);
+
     constructor(private breakpointObserver: BreakpointObserver) 
     {
         let breakpoint$ = this.breakpointObserver

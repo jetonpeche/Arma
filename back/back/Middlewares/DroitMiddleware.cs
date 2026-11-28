@@ -55,10 +55,7 @@ public class DroitMiddleware : IEndpointFilter
           var droit = droitGroupe.ListeDroit.FirstOrDefault(x => x.RouteGroupe == nomMapGroupe);
 
           if (nomMapGroupe is "log" && routeSplit.Length > 3 && routeSplit[3] == "lister")
-          {
-               var droitGroupeAdmin = droitGroupe.ListeDroit.FirstOrDefault(x => x.RouteGroupe == "droit-groupe");
-               return droitGroupeAdmin is not null && droitGroupeAdmin.PeutLire ? await next(context) : Results.Forbid();
-          }
+               return droitGroupe.PeutVoirLogs ? await next(context) : Results.Forbid();
 
           if (nomMapGroupe is not "banque")
           {

@@ -21,6 +21,7 @@ public sealed class DroitGroupeRequete
      public bool PeutEditerCarte { get; set; }
      public bool PeutGererFlotte { get; set; }
      public bool PeutReinitialiserBoutique { get; set; }
+     public bool PeutVoirLogs { get; set; }
      public required Droit[] ListeDroit { get; set; }
 
      public DroitGroupe VersModele(int id = 0) => new()
@@ -41,6 +42,7 @@ public sealed class DroitGroupeRequete
           PeutEditerCarte = PeutEditerCarte,
           PeutGererFlotte = PeutGererFlotte,
           PeutReinitialiserBoutique = PeutReinitialiserBoutique,
+          PeutVoirLogs = PeutVoirLogs,
           ListeDroit = [.. ListeDroit]
      };
 }
