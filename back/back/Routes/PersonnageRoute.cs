@@ -271,11 +271,6 @@ public static class PersonnageRoute
     {
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
-          var nomGrade = db.GetCollection<Grade>().Query().Where(x => x.Id == _requete.IdGrade).FirstOrDefault()?.Nom;
-
-          if (nomGrade is null)
-               return Results.NotFound("Le grade n'existe pas");
-
           var nomSpecialite = db.GetCollection<Specialite>().Query().Where(x => x.Id == _requete.IdSpecialite).FirstOrDefault()?.Nom;
 
           if (nomSpecialite is null)
@@ -291,7 +286,7 @@ public static class PersonnageRoute
                ElogeFunebre = string.IsNullOrWhiteSpace(_requete.ElogeFunebre) ? null : _requete.ElogeFunebre.XSS(),
                NbOperation = _requete.NbOperation,
                Nom = _requete.Nom.XSS(),
-               NomGrade = nomGrade,
+               NomGrade = string.IsNullOrWhiteSpace(_requete.NomGrade) ? null : _requete.NomGrade.XSS(),
                NomSpecialite = nomSpecialite,
                Campagne = new Campagne { Id = _requete.IdCampagne },
                Statut = _requete.Statut
@@ -429,39 +424,31 @@ public static class PersonnageRoute
 
      static async Task<IResult> ModifierMortAsync(
           [FromRoute(Name = "idPersonnageMort")] int _idPersonnageMort,
-          [FromBody] PersonnageMort2Requete _requete
+          [FromBody] PersonnageMortModifierRequete _requete
      )
      {
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
-          var nomGrade = db.GetCollection<Grade>().Query().Where(x => x.Id == _requete.IdGrade).FirstOrDefault()?.Nom;
+          var col = db.GetCollection<PersonnageMort>();
+          var mort = col.FindById(_idPersonnageMort);
 
-          if (nomGrade is null)
-               return Results.NotFound("Le grade n'existe pas");
-
-          var nomSpecialite = db.GetCollection<Specialite>().Query().Where(x => x.Id == _requete.IdSpecialite).FirstOrDefault()?.Nom;
-
-          if (nomSpecialite is null)
-               return Results.NotFound("La spécialité n'existe pas");
+          if (mort is null)
+               return Results.NotFound("Le défund n'existe pas");
 
           if (_requete.IdCampagne <= 0 || !db.GetCollection<Campagne>().Exists(x => x.Id == _requete.IdCampagne))
                return Results.NotFound("La campagne n'existe pas");
 
-          var ok = db.GetCollection<PersonnageMort>().Update(new PersonnageMort
-          {
-               Id = _idPersonnageMort,
-               DateMort = _requete.DateMort.XSS(),
-               DateNaissance = _requete.DateNaissance.XSS(),
-               ElogeFunebre = string.IsNullOrWhiteSpace(_requete.ElogeFunebre) ? null : _requete.ElogeFunebre.XSS(),
-               NbOperation = _requete.NbOperation,
-               Nom = _requete.Nom.XSS(),
-               NomGrade = nomGrade,
-               NomSpecialite = nomSpecialite,
-               Campagne = new Campagne { Id = _requete.IdCampagne },
-               Statut = _requete.Statut
-          });
+          mort.DateMort = _requete.DateMort.XSS();
+          mort.DateNaissance = _requete.DateNaissance.XSS();
+          mort.ElogeFunebre = string.IsNullOrWhiteSpace(_requete.ElogeFunebre) ? null : _requete.ElogeFunebre.XSS();
+          mort.NbOperation = _requete.NbOperation;
+          mort.Nom = _requete.Nom.XSS();
+          mort.Campagne = new Campagne { Id = _requete.IdCampagne };
+          mort.Statut = _requete.Statut;
 
-          return ok ? Results.NoContent() : Results.NotFound("Le défund n'existe pas");
+          col.Update(mort);
+
+          return Results.NoContent();
      }
 
     static async Task<IResult> ModifierPointAsync(

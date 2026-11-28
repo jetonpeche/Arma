@@ -3,7 +3,6 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AutocompleteDataSource, InputAutocomplete, InputNumber, InputText, InputTextarea, ButtonLoader } from '@jetonpeche/angular-mat-input';
 import { GridContainer, GridElement } from '@jetonpeche/angular-responsive';
-import { GradeService } from '@services/GradeService';
 import { SpecialiteService } from '@services/SpecialiteService';
 import { PersonnageService } from '@services/PersonnageService';
 import { MatButtonModule } from '@angular/material/button';
@@ -25,25 +24,24 @@ export class AjouterModifierMort implements OnInit
     protected labelBtn = signal("Ajouter");
   protected form: FormGroup;
   protected btnClick = signal<boolean>(false);
-  protected listeGrade = signal<AutocompleteDataSource[]>([]);
   protected listeSpecialite = signal<AutocompleteDataSource[]>([]);
   protected listeCampagne = signal<Campagne[]>([]);
   protected readonly EStatutDisparition = EStatutDisparition;
 
   private dialogRef = inject(MatDialogRef<AjouterModifierMort>);
-  private gradeServ = inject(GradeService);
   private personnageServ = inject(PersonnageService);
   private specialiteServ = inject(SpecialiteService);
   private historiqueCampagneServ = inject(HistoriqueCampagneService);
   private matDialogData = inject<PersonnageMort>(MAT_DIALOG_DATA);
+  protected estModification = !!this.matDialogData;
 
   ngOnInit(): void 
   {
-    if(this.matDialogData)
+    if(this.estModification)
         this.labelBtn.set("Modifier");
+    else
+        this.ListerSpecialite();
 
-    this.ListerGrade();
-    this.ListerSpecialite();
     this.ListerCampagne();
 
     this.form = new FormGroup({
@@ -51,12 +49,16 @@ export class AjouterModifierMort implements OnInit
       dateNaissance: new FormControl(this.matDialogData?.dateNaissance ?? null, [Validators.required]),
       dateMort: new FormControl(this.matDialogData?.dateMort ?? null, [Validators.required]),
       nbOperation: new FormControl(this.matDialogData?.nbOperation ?? 1, [Validators.min(1), Validators.required]),
-      idGrade: new FormControl(0, [Validators.required]),
-      idSpecialite: new FormControl(0, [Validators.required]),
       idCampagne: new FormControl<number | null>(this.matDialogData?.idCampagne ?? null, [Validators.required]),
       statut: new FormControl<EStatutDisparition>(this.matDialogData?.statut ?? EStatutDisparition.KIA, [Validators.required]),
       elogeFunebre: new FormControl(this.matDialogData?.elogeFunebre, [Validators.maxLength(300)])
     });
+
+    if (!this.estModification)
+    {
+      this.form.addControl('nomGrade', new FormControl(null, [Validators.maxLength(50)]));
+      this.form.addControl('idSpecialite', new FormControl(0, [Validators.required]));
+    }
   }
 
   protected ValiderForm(): void
@@ -108,16 +110,6 @@ export class AjouterModifierMort implements OnInit
       next: (retour) =>
       {
         this.listeCampagne.set(retour);
-      }
-    });
-  }
-
-  private ListerGrade(): void
-  {
-    this.gradeServ.ListerLeger().subscribe({
-      next: (retour) =>
-      {
-        this.listeGrade.set(retour.map(x => ({ display: x.nom, value: x.id })));
       }
     });
   }

@@ -27,10 +27,12 @@ export type PersonnageMort2Requete =
     elogeFunebre: string | null,
     nbOperation: number,
     idSpecialite: number,
-    idGrade: number,
+    nomGrade: string | null,
     idCampagne: number,
     statut: EStatutDisparition
 }
+
+export type PersonnageMortModifierRequete = Omit<PersonnageMort2Requete, "idSpecialite" | "nomGrade">;
 
 export type PersonnageMort =
 {

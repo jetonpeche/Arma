@@ -14,13 +14,16 @@
                 <jp-input-text label="Date de mort" formControlName="dateMort" />
             </jp-grid-element>
 
-            <jp-grid-element [colXs]="12" [colMd]="6">
-                <jp-autocomplete label="Grade" [dataSource]="listeGrade()" formControlName="idGrade" requireSelection />
-            </jp-grid-element>
+            @if (!estModification)
+            {
+                <jp-grid-element [colXs]="12" [colMd]="6">
+                    <jp-input-text label="Grade" formControlName="nomGrade" showMaxLength />
+                </jp-grid-element>
 
-            <jp-grid-element [colXs]="12" [colMd]="6">
-                <jp-autocomplete label="Spécialité" [dataSource]="listeSpecialite()" formControlName="idSpecialite" requireSelection />
-            </jp-grid-element>
+                <jp-grid-element [colXs]="12" [colMd]="6">
+                    <jp-autocomplete label="Spécialité" [dataSource]="listeSpecialite()" formControlName="idSpecialite" requireSelection />
+                </jp-grid-element>
+            }
 
             <jp-grid-element [colXs]="12" [colMd]="6">
                 <jp-input-number label="Nombre opération" formControlName="nbOperation" />
