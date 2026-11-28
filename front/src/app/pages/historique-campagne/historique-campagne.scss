@@ -159,8 +159,10 @@
                 align-items: center;
                 gap: 6px;
                 padding: 4px 10px;
+                font-family: inherit;
                 font-size: 0.82rem;
                 font-weight: 600;
+                line-height: normal;
                 border-radius: 2px;
                 background-color: color-mix(in srgb, var(--mat-sys-error) 12%, transparent);
                 border: 1px solid color-mix(in srgb, var(--mat-sys-error) 35%, transparent);
