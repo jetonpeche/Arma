@@ -3,6 +3,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AutocompleteDataSource, InputAutocomplete, InputNumber, InputText, InputTextarea, ButtonLoader } from '@jetonpeche/angular-mat-input';
 import { GridContainer, GridElement } from '@jetonpeche/angular-responsive';
+import { GradeService } from '@services/GradeService';
 import { SpecialiteService } from '@services/SpecialiteService';
 import { PersonnageService } from '@services/PersonnageService';
 import { MatButtonModule } from '@angular/material/button';
@@ -24,11 +25,13 @@ export class AjouterModifierMort implements OnInit
     protected labelBtn = signal("Ajouter");
   protected form: FormGroup;
   protected btnClick = signal<boolean>(false);
+  protected listeGrade = signal<AutocompleteDataSource[]>([]);
   protected listeSpecialite = signal<AutocompleteDataSource[]>([]);
   protected listeCampagne = signal<Campagne[]>([]);
   protected readonly EStatutDisparition = EStatutDisparition;
 
   private dialogRef = inject(MatDialogRef<AjouterModifierMort>);
+  private gradeServ = inject(GradeService);
   private personnageServ = inject(PersonnageService);
   private specialiteServ = inject(SpecialiteService);
   private historiqueCampagneServ = inject(HistoriqueCampagneService);
@@ -40,7 +43,10 @@ export class AjouterModifierMort implements OnInit
     if(this.estModification)
         this.labelBtn.set("Modifier");
     else
+    {
+        this.ListerGrade();
         this.ListerSpecialite();
+    }
 
     this.ListerCampagne();
 
@@ -56,7 +62,7 @@ export class AjouterModifierMort implements OnInit
 
     if (!this.estModification)
     {
-      this.form.addControl('nomGrade', new FormControl(null, [Validators.maxLength(50)]));
+      this.form.addControl('idGrade', new FormControl(0, [Validators.required]));
       this.form.addControl('idSpecialite', new FormControl(0, [Validators.required]));
     }
   }
@@ -110,6 +116,16 @@ export class AjouterModifierMort implements OnInit
       next: (retour) =>
       {
         this.listeCampagne.set(retour);
+      }
+    });
+  }
+
+  private ListerGrade(): void
+  {
+    this.gradeServ.ListerLeger().subscribe({
+      next: (retour) =>
+      {
+        this.listeGrade.set(retour.map(x => ({ display: x.nom, value: x.id })));
       }
     });
   }

@@ -22,7 +22,7 @@ public sealed class PersonnageMortRequete
 
 public sealed class PersonnageMort2Requete
 {
-    public string? NomGrade { get; set; }
+    public required int IdGrade { get; set; }
     public required int IdSpecialite { get; set; }
     public required string Nom { get; set; }
     public required int NbOperation { get; set; }

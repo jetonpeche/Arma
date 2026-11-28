@@ -17,7 +17,7 @@
             @if (!estModification)
             {
                 <jp-grid-element [colXs]="12" [colMd]="6">
-                    <jp-input-text label="Grade" formControlName="nomGrade" showMaxLength />
+                    <jp-autocomplete label="Grade" [dataSource]="listeGrade()" formControlName="idGrade" requireSelection />
                 </jp-grid-element>
 
                 <jp-grid-element [colXs]="12" [colMd]="6">

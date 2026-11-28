@@ -271,6 +271,11 @@ public static class PersonnageRoute
     {
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
+          var nomGrade = db.GetCollection<Grade>().Query().Where(x => x.Id == _requete.IdGrade).FirstOrDefault()?.Nom;
+
+          if (nomGrade is null)
+               return Results.NotFound("Le grade n'existe pas");
+
           var nomSpecialite = db.GetCollection<Specialite>().Query().Where(x => x.Id == _requete.IdSpecialite).FirstOrDefault()?.Nom;
 
           if (nomSpecialite is null)
@@ -286,7 +291,7 @@ public static class PersonnageRoute
                ElogeFunebre = string.IsNullOrWhiteSpace(_requete.ElogeFunebre) ? null : _requete.ElogeFunebre.XSS(),
                NbOperation = _requete.NbOperation,
                Nom = _requete.Nom.XSS(),
-               NomGrade = string.IsNullOrWhiteSpace(_requete.NomGrade) ? null : _requete.NomGrade.XSS(),
+               NomGrade = nomGrade,
                NomSpecialite = nomSpecialite,
                Campagne = new Campagne { Id = _requete.IdCampagne },
                Statut = _requete.Statut

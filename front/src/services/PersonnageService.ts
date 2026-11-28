@@ -64,7 +64,7 @@ export class PersonnageService
         return this.http.put<void>(`${this.BASE_API}/modifier/${_idPersonnage}`, _personnage).pipe(takeUntilDestroyed(this.destroyRef));
     }
 
-    ModifierMort(_idPersonnageMort: number, _personnage: Omit<PersonnageMort2Requete, "idSpecialite" | "nomGrade">): Observable<void>
+    ModifierMort(_idPersonnageMort: number, _personnage: Omit<PersonnageMort2Requete, "idSpecialite" | "idGrade">): Observable<void>
     {
         return this.http.put<void>(`${this.BASE_API}/modifier-mort/${_idPersonnageMort}`, _personnage).pipe(takeUntilDestroyed(this.destroyRef));
     }
