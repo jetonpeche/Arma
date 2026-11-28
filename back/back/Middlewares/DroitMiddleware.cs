@@ -25,7 +25,10 @@ public class DroitMiddleware : IEndpointFilter
 
           if (verbeHttp == HttpMethods.Get)
           {
-               if (nomMapGroupe is "specialite" or "grade" or "personnage" or "log")
+               if (nomMapGroupe is "specialite" or "grade" or "personnage")
+                    return await next(context);
+
+               if (nomMapGroupe is "log" && (routeSplit.Length <= 3 || routeSplit[3] != "lister"))
                     return await next(context);
           }
         
@@ -50,6 +53,12 @@ public class DroitMiddleware : IEndpointFilter
                nomMapGroupe = "planete-origine";
 
           var droit = droitGroupe.ListeDroit.FirstOrDefault(x => x.RouteGroupe == nomMapGroupe);
+
+          if (nomMapGroupe is "log" && routeSplit.Length > 3 && routeSplit[3] == "lister")
+          {
+               var droitGroupeAdmin = droitGroupe.ListeDroit.FirstOrDefault(x => x.RouteGroupe == "droit-groupe");
+               return droitGroupeAdmin is not null && droitGroupeAdmin.PeutLire ? await next(context) : Results.Forbid();
+          }
 
           if (nomMapGroupe is not "banque")
           {

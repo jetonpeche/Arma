@@ -99,6 +99,12 @@ export const routes: Routes = [
         canActivate: [connecterGuard]
     },
     { 
+        path: "logs",
+        loadComponent: () => import("./pages/logs/logs").then(x => x.LogsPage),
+        title: "Journaux d'audit",
+        canActivate: [connecterGuard]
+    },
+    { 
         path: "logistique",
         loadComponent: () => import("./pages/logistique/logistique").then(x => x.LogistiquePage),
         title: "Logistique",

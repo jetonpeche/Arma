@@ -1,4 +1,4 @@
-﻿using back.Extensions;
+using back.Extensions;
 using back.Models;
 using back.ModelsImport;
 using LiteDB;
@@ -54,6 +54,15 @@ public static class BanqueRoute
                .First();
 
           db.GetCollection<Banque>().Update(banque);
+          back.Services.LogAuditService.Enregistrer(
+               db,
+               _httpContext,
+               "Banque",
+               _requete.Mode is 0 ? "Ajout de points de campagne" : "Retrait de points de campagne",
+               $"{(_requete.Mode is 0 ? "+" : "-")}{_requete.NbPoint} CR (nouveau solde : {banque.Argent} CR)",
+               "Critique",
+               nomPersonnage
+          );
           db.GetCollection<Historique>().Insert(new Historique
           {
                Date = DateTime.UtcNow,
@@ -89,6 +98,14 @@ public static class BanqueRoute
           nbPointBoutique -= _nbPoint;
 
           db.GetCollection<Banque>().Update(banque);
+          back.Services.LogAuditService.Enregistrer(
+               db,
+               _httpContext,
+               "Banque",
+               "Don à la compagnie",
+               $"+{_nbPoint * 50} CR ({_nbPoint} points boutique donnés).",
+               "Info"
+          );
           db.GetCollection<Personnage>().UpdateMany(
                x => new Personnage { NbPointBoutique = nbPointBoutique }, 
                x => x.Id == idPersonnage

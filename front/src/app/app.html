@@ -183,6 +183,10 @@
                         <mat-icon matListItemIcon class="admin-icon">security</mat-icon> 
                         <span matListItemTitle>Habilitations</span>
                     </a>
+                    <a mat-list-item class="standalone-item" routerLink="logs" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                        <mat-icon matListItemIcon class="admin-icon">terminal</mat-icon> 
+                        <span matListItemTitle>Journaux d'audit</span>
+                    </a>
                 }
             }
             @else 

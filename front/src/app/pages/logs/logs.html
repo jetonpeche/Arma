@@ -1,0 +1,102 @@
+<div class="page-header">
+    <div class="header-titles">
+        <h1>Journaux d'Audit</h1>
+        <div class="unsc-subtitle">// SURVEILLANCE SYSTÈME & ACTIONS CRITIQUES</div>
+    </div>
+
+    <div class="header-actions">
+        <button matButton="filled" (click)="Charger()" [disabled]="chargement()">
+            <mat-icon>refresh</mat-icon>
+            Actualiser
+        </button>
+    </div>
+</div>
+
+<!-- BARRE DE FILTRES TACTIQUE -->
+<div class="logs-toolbar">
+    <mat-form-field class="filter-search">
+        <mat-label>Rechercher (auteur, action, détails...)</mat-label>
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" type="search">
+    </mat-form-field>
+
+    <mat-form-field class="filter-select">
+        <mat-label>Sévérité</mat-label>
+        <mat-select [ngModel]="filtreSeverite()" (ngModelChange)="filtreSeverite.set($event)">
+            <mat-option value="">Toutes</mat-option>
+            <mat-option value="Critique">Critique</mat-option>
+            <mat-option value="Important">Important</mat-option>
+            <mat-option value="Info">Info</mat-option>
+        </mat-select>
+    </mat-form-field>
+
+    <mat-form-field class="filter-select">
+        <mat-label>Catégorie</mat-label>
+        <mat-select [ngModel]="filtreCategorie()" (ngModelChange)="filtreCategorie.set($event)">
+            <mat-option value="">Toutes</mat-option>
+            @for (cat of categories(); track cat)
+            {
+                <mat-option [value]="cat">{{ cat }}</mat-option>
+            }
+        </mat-select>
+    </mat-form-field>
+
+    @if (recherche() || filtreSeverite() || filtreCategorie())
+    {
+        <button mat-stroked-button class="btn-reset" (click)="ReinitialiserFiltres()">
+            <mat-icon>filter_alt_off</mat-icon>
+            Réinitialiser
+        </button>
+    }
+</div>
+
+<!-- COMPTEURS RAPIDES -->
+<div class="logs-stats">
+    <span class="stat-pill">
+        <mat-icon>list_alt</mat-icon>
+        {{ logsFiltres().length }} ENTRÉE(S)
+    </span>
+    <span class="stat-pill critique">
+        <mat-icon>gpp_maybe</mat-icon>
+        {{ nbCritiques() }} CRITIQUE(S)
+    </span>
+    <span class="stat-pill important">
+        <mat-icon>warning</mat-icon>
+        {{ nbImportants() }} IMPORTANT(S)
+    </span>
+</div>
+
+<!-- LISTE DES LOGS -->
+<div class="logs-stream">
+    @for (log of logsFiltres(); track log.id)
+    {
+        <div class="log-entry" [class.critique]="log.severite === 'Critique'" [class.important]="log.severite === 'Important'">
+            <div class="log-meta">
+                <span class="severity-badge" [class.critique]="log.severite === 'Critique'" [class.important]="log.severite === 'Important'">
+                    {{ log.severite | uppercase }}
+                </span>
+                <span class="log-cat">{{ log.categorie }}</span>
+                <span class="log-date">{{ log.date }}</span>
+                <span class="log-author">
+                    <mat-icon>person</mat-icon>
+                    {{ log.auteur }}
+                </span>
+            </div>
+
+            <div class="log-content">
+                <span class="log-action">{{ log.action }}</span>
+                @if (log.details)
+                {
+                    <span class="log-details">— {{ log.details }}</span>
+                }
+            </div>
+        </div>
+    }
+    @empty
+    {
+        <div class="logs-empty">
+            <mat-icon>terminal</mat-icon>
+            <p>// Aucune entrée de journal ne correspond aux filtres sélectionnés.</p>
+        </div>
+    }
+</div>

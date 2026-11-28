@@ -1346,6 +1346,7 @@ public static class VaisseauRoute
      }
 
      static async Task<IResult> DetruitAsync(
+          HttpContext _httpContext,
           [FromRoute(Name = "idVaisseauPosseder")] int _idVaisseauPosseder
      )
      {
@@ -1364,6 +1365,14 @@ public static class VaisseauRoute
           colVaisseauPosseder.Delete(_idVaisseauPosseder);
           db.GetCollection<Vaisseau>().UpdateMany(x => new Vaisseau { Stock = x.Stock - 1 }, x => x.Id == idVaisseau);
           db.GetCollection<StockageVaisseauPosseder>().DeleteMany(x => x.VaisseauPosseder.Id == _idVaisseauPosseder);
+          back.Services.LogAuditService.Enregistrer(
+               db,
+               _httpContext,
+               "Flotte",
+               "Vaisseau détruit",
+               $"Vaisseau possédé #{_idVaisseauPosseder} (classe #{idVaisseau}) retiré de la flotte.",
+               "Critique"
+          );
 
           return Results.NoContent();
      }

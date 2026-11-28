@@ -358,6 +358,7 @@ public static class PersonnageRoute
     }
 
     static async Task<IResult> MortAsync(
+          HttpContext _httpContext,
           [FromRoute(Name = "idPersonnage")] int _idPersonnage,
           [FromBody] PersonnageMortRequete _requete
     )
@@ -423,6 +424,14 @@ public static class PersonnageRoute
           personnage.NbOperationGradeBloquer = personnage.Specialite?.Id != _requete.IdSpecialite ? 5 : 1;
 
           db.GetCollection<Personnage>().Update(personnage);
+          back.Services.LogAuditService.Enregistrer(
+               db,
+               _httpContext,
+               "Cimetière",
+               $"Déclaration {(_requete.Statut == Enums.EStatutDisparition.MIA ? "M.I.A" : "K.I.A")}",
+               $"Personnage #{_idPersonnage} ({personnage.Nom}) déclaré mort/disparu.",
+               "Critique"
+          );
           
         return Results.NoContent();
     }
@@ -533,6 +542,7 @@ public static class PersonnageRoute
      }
 
     static async Task<IResult> SupprimerAsync(
+        HttpContext _httpContext,
         [FromServices] IMemoryCache _cache,
         [FromRoute(Name = "idPersonnage")] int _idPersonnage
     )
@@ -571,6 +581,14 @@ public static class PersonnageRoute
 
           db.GetCollection<BoutiquePrix>().Update(listeBoutiquePrix);
           col.Delete(_idPersonnage);
+          back.Services.LogAuditService.Enregistrer(
+               db,
+               _httpContext,
+               "Personnel",
+               "Suppression personnage",
+               $"Personnage « {personnage.Nom} » (#{_idPersonnage}) supprimé définitivement.",
+               "Critique"
+          );
 
           _cache.Remove("listePartiellePersonnage");
 

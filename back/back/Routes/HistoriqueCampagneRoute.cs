@@ -282,6 +282,7 @@ public static class HistoriqueCampagneRoute
     }
 
     static async Task<IResult> VerrouillerCampagneAsync(
+          HttpContext _httpContext,
           [FromServices] IMemoryCache _cache,
           [FromRoute(Name = "idCampagne")] int _idCampagne
     )
@@ -300,6 +301,14 @@ public static class HistoriqueCampagneRoute
           db.GetCollection<Campagne>().Update(campagne);
 
           _cache.Remove(NOM_CACHE_CAMPAGNE);
+          back.Services.LogAuditService.Enregistrer(
+               db,
+               _httpContext,
+               "Campagne",
+               campagne.EstVerrouiller ? "Verrouillage campagne" : "Déverrouillage campagne",
+               $"Campagne « {campagne.Nom} » (#{campagne.Id}).",
+               "Important"
+          );
 
           return Results.Ok(campagne.EstVerrouiller);
     }
@@ -422,6 +431,7 @@ public static class HistoriqueCampagneRoute
     }
 
     static async Task<IResult> SupprimerCampagneAsync(
+          HttpContext _httpContext,
           [FromServices] IMemoryCache _cache,
          [FromRoute(Name = "idCampagne")] int _idCampagne
      )
@@ -453,6 +463,14 @@ public static class HistoriqueCampagneRoute
                File.Delete(Path.Join(Environment.CurrentDirectory, Constant.CHEMIN_IMG_CAMPAGNE + nomFichier));
 
           db.GetCollection<HistoriqueCampagne>().DeleteMany(x => x.Campagne.Id == _idCampagne);
+          back.Services.LogAuditService.Enregistrer(
+               db,
+               _httpContext,
+               "Campagne",
+               "Suppression campagne",
+               $"Campagne « {campagne.Nom} » (#{campagne.Id}) et {listeHistoriqueCampagne.Count} rapport(s) supprimés.",
+               "Critique"
+          );
 
           _cache.Remove(NOM_CACHE_CAMPAGNE);
           

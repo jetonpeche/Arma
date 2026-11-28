@@ -42,7 +42,7 @@ public static class BoutiqueRoute
                .ProducesNotFound()
                .ProducesNoContent();
 
-          builder.MapDelete("supprimer-tout", SupprimerToutAsync)
+          builder.MapDelete("supprimer-tout", (Delegate)SupprimerToutAsync)
                .WithDescription("Supprimer toute la boutique et les objets des joueurs")
                .ProducesNoContent();
 
@@ -432,7 +432,7 @@ public static class BoutiqueRoute
           return Results.NoContent();
      }
 
-     async static Task<IResult> SupprimerToutAsync()
+     async static Task<IResult> SupprimerToutAsync(HttpContext _httpContext)
      {
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
@@ -458,10 +458,20 @@ public static class BoutiqueRoute
                }
           }
 
+          back.Services.LogAuditService.Enregistrer(
+               db,
+               _httpContext,
+               "Boutique",
+               "Réinitialisation complète de la boutique",
+               "Tous les articles de la boutique et les inventaires joueurs ont été vidés.",
+               "Critique"
+          );
+
           return Results.NoContent();
      }
 
      async static Task<IResult> SupprimerObjetPersonnageAsync(
+          HttpContext _httpContext,
           [FromRoute(Name = "idPersonnage")] int _idPersonnage,
           [FromRoute(Name = "idBoutique")] int _idBoutique
      )
@@ -482,7 +492,17 @@ public static class BoutiqueRoute
 
           int nbSupprime = personnage.ListeBoutiquePrix.RemoveAll(x => x.Boutique != null && x.Boutique.Id == _idBoutique);
           if (nbSupprime > 0)
+          {
                personnageCol.Update(personnage);
+               back.Services.LogAuditService.Enregistrer(
+                    db,
+                    _httpContext,
+                    "Boutique",
+                    "Retrait d'un objet joueur",
+                    $"Objet #{_idBoutique} retiré à {personnage.Nom} (x{nbSupprime}).",
+                    "Important"
+               );
+          }
 
           return Results.NoContent();
      }

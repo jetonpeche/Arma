@@ -81,6 +81,7 @@ public static class DroitGroupeRoute
      }
 
      async static Task<IResult> AjouterAsync(
+          HttpContext _httpContext,
           [FromBody] DroitGroupeRequete _requete
      )
      {
@@ -96,10 +97,20 @@ public static class DroitGroupeRoute
           if(_requete.EstDefaut)
                db.GetCollection<DroitGroupe>().UpdateMany(_ => new() { EstDefaut = false }, x => x.Id != id);
 
+          back.Services.LogAuditService.Enregistrer(
+               db,
+               _httpContext,
+               "Habilitations",
+               "Création groupe d'habilitation",
+               $"Groupe « {droitGroupe.Nom} » (#{id}) créé.",
+               "Critique"
+          );
+
           return Results.Created("", id);
      }
 
      async static Task<IResult> ModifierAsync(
+          HttpContext _httpContext,
           [FromRoute(Name = "idDroitGroupe")] int _idDroitGroupe,
           [FromBody] DroitGroupeRequete _requete
      )
@@ -119,7 +130,19 @@ public static class DroitGroupeRoute
           if(_requete.EstDefaut)
                db.GetCollection<DroitGroupe>().UpdateMany(_ => new() { EstDefaut = false }, x => x.Id != _idDroitGroupe);
 
-          return ok ? Results.NoContent() : Results.NotFound("Le groupe de droit n'existe pas");
+          if (ok)
+        {
+            back.Services.LogAuditService.Enregistrer(
+                    db,
+                    _httpContext,
+                    "Habilitations",
+                    "Modification groupe d'habilitation",
+                    $"Groupe « {droitGroupe.Nom} » (#{_idDroitGroupe}) modifié.",
+                    "Critique"
+               );
+        }
+
+        return ok ? Results.NoContent() : Results.NotFound("Le groupe de droit n'existe pas");
      }
 
      async static Task<IResult> ModifierDefautAsync(
@@ -145,6 +168,7 @@ public static class DroitGroupeRoute
      }
 
      async static Task<IResult> ModifierPersonnageAsync(
+          HttpContext _httpContext,
           [FromBody] DroitGroupePersonnageRequete[] _requete
      )
      {
@@ -169,11 +193,20 @@ public static class DroitGroupeRoute
           }
 
           db.GetCollection<Personnage>().Update(listePersonnage);
+          back.Services.LogAuditService.Enregistrer(
+               db,
+               _httpContext,
+               "Habilitations",
+               "Affectation des droits personnage",
+               $"{listePersonnage.Count} personnage(s) mis à jour.",
+               "Critique"
+          );
 
           return Results.NoContent();
      }
 
      async static Task<IResult> SupprimerAsync(
+          HttpContext _httpContext,
           [FromRoute(Name = "idDroitGroupe")] int _idDroitGroupe
      )
      {
@@ -185,7 +218,17 @@ public static class DroitGroupeRoute
           var ok = db.GetCollection<DroitGroupe>().Delete(_idDroitGroupe);
 
           if(ok)
+          {
                db.GetCollection<Personnage>().UpdateMany(_ => new Personnage { DroitGroupe = null }, x => x.DroitGroupe != null && x.DroitGroupe.Id == _idDroitGroupe);
+               back.Services.LogAuditService.Enregistrer(
+                    db,
+                    _httpContext,
+                    "Habilitations",
+                    "Suppression groupe d'habilitation",
+                    $"Groupe #{_idDroitGroupe} supprimé.",
+                    "Critique"
+               );
+          }
 
           return ok ? Results.NoContent() : Results.NotFound("Le droit n'existe pas");
      }
