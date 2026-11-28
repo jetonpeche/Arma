@@ -24,6 +24,8 @@
              [class.error]="accesRefuse()">
             
             <div class="biometric-scanner">
+                <div class="scanner-ring"></div>
+                <div class="scanner-pulse-wave"></div>
                 <div class="bracket tl"></div>
                 <div class="bracket tr"></div>
                 <div class="bracket bl"></div>
@@ -38,19 +40,23 @@
             <div class="auth-message">
                 @if(enCoursDeScan()) 
                 {
-                    <h2>ANALYSE EN COURS</h2>
-                    <p>Interrogation des serveurs du Corps des Marines...</p>
+                    <h2>ANALYSE BIOMÉTRIQUE</h2>
+                    <p>Liaison ONI // Vérification des accréditations...</p>
                 }
                 @if(accesAutorise()) 
                 {
                     <h2>ACCÈS AUTORISÉ</h2>
-                    <p>Déchiffrement des protocoles en cours...</p>
+                    <p>Identité confirmée : {{ nomOperateur() }}</p>
                 }
                 @if(accesRefuse()) 
                 {
                     <h2>ACCÈS REFUSÉ</h2>
                     <p>Identifiants invalides // Session verrouillée</p>
                 }
+
+                <div class="auth-progress-track">
+                    <div class="auth-progress-fill"></div>
+                </div>
             </div>
         </div>
     }

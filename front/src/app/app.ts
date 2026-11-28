@@ -34,6 +34,7 @@ export class App implements OnInit
     protected estLightMode = signal<boolean>(false);
     protected sonEstActiver = signal<boolean>(false);
     protected deconnexionEnCours = signal<boolean>(false);
+    private timerDeconnexion: ReturnType<typeof setTimeout> | null = null;
     protected currentTrack = signal<string>('');
     protected volume = signal<number>(0.3);
 
@@ -240,18 +241,35 @@ export class App implements OnInit
 
         this.sonEstActiver.set(false);
         this.currentTrack.set('');
-        
-        setTimeout(() => 
+
+        if (this.timerDeconnexion)
+            clearTimeout(this.timerDeconnexion);
+
+        this.timerDeconnexion = setTimeout(() => this.FinaliserDeconnexion(), 3500);
+    }
+
+    protected SkipDeconnexion(): void
+    {
+        this.FinaliserDeconnexion();
+    }
+
+    private FinaliserDeconnexion(): void
+    {
+        if (this.timerDeconnexion)
         {
-            this.deconnexionEnCours.set(false);
-            
-            this.authServ.estConnecter.set(false);
-            this.authServ.peutModifierBanque.set(false);
-            this.authServ.nbPointBanque.set(0);
-            sessionStorage.removeItem("utilisateur");
-            environment.utilisateur = null;
-            this.router.navigateByUrl("/");
-        }, 3500);
+            clearTimeout(this.timerDeconnexion);
+            this.timerDeconnexion = null;
+        }
+
+        this.deconnexionEnCours.set(false);
+
+        this.authServ.estConnecter.set(false);
+        this.authServ.peutModifierBanque.set(false);
+        this.authServ.nbPointBanque.set(0);
+        this.authServ.droitGroupe.set(null);
+        sessionStorage.removeItem("utilisateur");
+        environment.utilisateur = null;
+        this.router.navigateByUrl("/");
     }
 
     protected OuvrirModalModifierPoint(): void

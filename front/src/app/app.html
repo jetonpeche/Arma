@@ -205,7 +205,7 @@
 
 @if (deconnexionEnCours()) 
 {
-    <div class="unsc-logout-overlay">
+    <div class="unsc-logout-overlay" (click)="SkipDeconnexion()">
         <div class="crt-screen"></div>
         
         <div class="shutdown-sequence">
@@ -218,6 +218,11 @@
                 <p class="log-line type-3">> Coupure de la liaison Netcom.... [OK]</p>
                 <p class="log-line type-4 blink">> EXTINCTION DU SYSTÈME_</p>
             </div>
+
+            <button mat-stroked-button class="btn-skip-shutdown" (click)="SkipDeconnexion(); $event.stopPropagation()">
+                <mat-icon>fast_forward</mat-icon>
+                PASSER (CLIC)
+            </button>
         </div>
     </div>
 }

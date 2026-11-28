@@ -26,7 +26,7 @@
     &.access-granted {
         border-color: var(--mat-sys-primary);
         box-shadow: 0 0 40px color-mix(in srgb, var(--mat-sys-primary) 50%, transparent);
-        animation: unsc-warp-jump 0.8s ease-in 3.5s forwards; 
+        animation: unsc-warp-jump 0.45s ease-in 1.05s forwards; 
         pointer-events: none; 
         .hud-corner { border-color: var(--mat-sys-primary); filter: drop-shadow(0 0 8px var(--mat-sys-primary)); }
     }
@@ -198,37 +198,55 @@
 
     .biometric-scanner {
         position: relative;
-        margin-bottom: 40px;
-        width: 110px;
-        height: 110px;
+        margin-bottom: 32px;
+        width: 118px;
+        height: 118px;
         display: flex;
         align-items: center;
         justify-content: center;
 
+        .scanner-ring {
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            border: 2px dashed color-mix(in srgb, var(--mat-sys-primary) 50%, transparent);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .scanner-pulse-wave {
+            position: absolute;
+            inset: 0;
+            border-radius: 4px;
+            border: 2px solid var(--mat-sys-primary);
+            opacity: 0;
+            pointer-events: none;
+        }
+
         .fingerprint-icon {
-            font-size: 80px !important;
-            width: 80px !important;
-            height: 80px !important;
+            font-size: 76px !important;
+            width: 76px !important;
+            height: 76px !important;
             z-index: 2;
         }
 
         .scanner-line {
             position: absolute;
-            left: -15px;
-            right: -15px;
-            height: 4px;
-            border-radius: 4px;
+            left: -14px;
+            right: -14px;
+            height: 3px;
+            border-radius: 2px;
             opacity: 0;
             z-index: 3;
         }
 
         .bracket {
             position: absolute;
-            width: 16px;
-            height: 16px;
+            width: 18px;
+            height: 18px;
             border: 2px solid transparent;
             opacity: 0.4;
-            transition: all 0.3s ease;
+            transition: all 0.25s ease;
             z-index: 1;
         }
         .bracket.tl { top: 0; left: 0; border-right: none; border-bottom: none; }
@@ -238,59 +256,102 @@
     }
 
     .auth-message {
+        width: 82%;
         opacity: 0;
-        animation: unsc-auth-text 0.4s 2.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        animation: unsc-auth-text 0.25s 0.08s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 
         h2 {
             font-family: 'Courier New', Courier, monospace;
             font-weight: 900;
-            font-size: 1.8rem;
-            letter-spacing: 4px;
+            font-size: 1.55rem;
+            letter-spacing: 3px;
             margin: 0;
         }
 
         p {
             font-family: 'Courier New', Courier, monospace;
-            margin-top: 12px;
-            font-size: 0.9rem;
+            margin-top: 10px;
+            margin-bottom: 14px;
+            font-size: 0.82rem;
             color: var(--mat-sys-on-surface);
             text-transform: uppercase;
             letter-spacing: 1px;
-            animation: unsc-pulse-text 1s infinite 2.2s;
+        }
+
+        .auth-progress-track {
+            width: 100%;
+            height: 4px;
+            background: color-mix(in srgb, var(--mat-sys-on-surface) 15%, transparent);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .auth-progress-fill {
+            height: 100%;
+            width: 0%;
+            background-color: var(--mat-sys-primary);
+            box-shadow: 0 0 8px var(--mat-sys-primary);
         }
     }
 }
 
 /* =========================================================
-   PILOTAGE DES ÉTATS (SCANNING / SUCCESS / ERROR) (INCHANGÉ)
+   PILOTAGE DES ÉTATS (SCANNING / SUCCESS / ERROR)
    ========================================================= */
 .success-overlay.scanning {
-    .bracket { border-color: var(--mat-sys-primary); opacity: 0.5; }
-    .fingerprint-icon { animation: unsc-fingerprint-pulse-infinite 1s infinite alternate; }
+    .bracket { border-color: var(--mat-sys-primary); opacity: 0.85; }
+    .scanner-ring {
+        opacity: 1;
+        animation: unsc-ring-spin 3s linear infinite;
+    }
+    .fingerprint-icon { animation: unsc-fingerprint-pulse-infinite 0.65s infinite alternate; }
     .scanner-line {
         background-color: var(--mat-sys-primary);
         box-shadow: 0 0 10px var(--mat-sys-primary), 0 0 20px var(--mat-sys-primary), 0 0 5px #fff;
-        animation: unsc-scan-sweep-once 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        animation: unsc-scan-sweep-infinite 1.05s ease-in-out infinite;
+    }
+    .auth-message p {
+        animation: unsc-pulse-text 0.9s infinite;
+    }
+    .auth-progress-fill {
+        animation: unsc-progress-scan 1.2s ease-out forwards;
     }
 }
 
 .success-overlay.success {
-    .bracket { border-color: var(--mat-sys-primary); opacity: 0.8; }
+    .bracket { border-color: var(--mat-sys-primary); opacity: 1; width: 22px; height: 22px; }
+    .scanner-ring { opacity: 0; }
+    .scanner-pulse-wave {
+        animation: unsc-shockwave 0.7s ease-out forwards;
+    }
     .scanner-line { display: none; }
-    .fingerprint-icon { animation: unsc-fingerprint-success-instant 2.5s forwards; }
+    .fingerprint-icon { animation: unsc-fingerprint-success-instant 1.2s forwards; }
     .auth-message h2 {
         color: var(--mat-sys-primary);
         text-shadow: 0 0 12px color-mix(in srgb, var(--mat-sys-primary) 60%, transparent);
     }
+    .auth-progress-fill {
+        width: 100%;
+        transition: width 0.25s ease-out;
+    }
 }
 
 .success-overlay.error {
-    .bracket { animation: unsc-bracket-error-instant 2.5s forwards; }
+    .bracket { animation: unsc-bracket-error-instant 1.6s forwards; }
+    .scanner-ring {
+        opacity: 0.7;
+        border-color: var(--mat-sys-error);
+    }
     .scanner-line { display: none; }
-    .fingerprint-icon.error-mode { animation: unsc-fingerprint-error-instant 2.5s forwards; }
+    .fingerprint-icon.error-mode { animation: unsc-fingerprint-error-instant 1.6s forwards; }
     .auth-message h2 {
         color: var(--mat-sys-error);
         text-shadow: 0 0 12px color-mix(in srgb, var(--mat-sys-error) 60%, transparent);
+    }
+    .auth-progress-fill {
+        width: 100%;
+        background-color: var(--mat-sys-error);
+        box-shadow: 0 0 8px var(--mat-sys-error);
     }
 }
 
@@ -358,6 +419,9 @@
 @keyframes unsc-auth-text { 0% { opacity: 0; transform: translateY(15px); filter: blur(4px); } 100% { opacity: 1; transform: translateY(0); filter: blur(0); } }
 @keyframes unsc-pulse-text { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
 @keyframes unsc-warp-jump { 0% { transform: scale(1); opacity: 1; } 30% { transform: scale(1.02); opacity: 1; filter: blur(0px); } 100% { transform: scale(0.8) perspective(500px) rotateX(5deg); opacity: 0; filter: blur(10px); } }
-@keyframes unsc-grid-pulse { 0%, 53% { opacity: 0; } 54% { opacity: 1; box-shadow: inset 0 0 150px color-mix(in srgb, var(--mat-sys-primary) 40%, transparent); } 58% { opacity: 0.1; box-shadow: none; } 62% { opacity: 1; box-shadow: inset 0 0 150px color-mix(in srgb, var(--mat-sys-primary) 40%, transparent); } 66% { opacity: 0.1; box-shadow: none; } 70% { opacity: 1; box-shadow: inset 0 0 150px color-mix(in srgb, var(--mat-sys-primary) 40%, transparent); } 74% { opacity: 0.1; box-shadow: none; } 78%, 100% { opacity: 0.6; box-shadow: inset 0 0 80px color-mix(in srgb, var(--mat-sys-primary) 20%, transparent); } }
-@keyframes unsc-logo-ignite { 0%, 65% { opacity: 0; filter: drop-shadow(0 0 0 transparent); } 66% { opacity: 0.5; filter: drop-shadow(0 0 10px var(--mat-sys-primary)); } 68% { opacity: 0.1; filter: none; } 70% { opacity: 0.8; filter: drop-shadow(0 0 20px var(--mat-sys-primary)); } 72% { opacity: 0.2; filter: none; } 75%, 100% { opacity: 0.45; filter: drop-shadow(0 0 30px var(--mat-sys-primary)); } }
+@keyframes unsc-grid-pulse { 0% { opacity: 0; } 12%, 42% { opacity: 1; box-shadow: inset 0 0 150px color-mix(in srgb, var(--mat-sys-primary) 40%, transparent); } 25% { opacity: 0.2; box-shadow: none; } 65%, 100% { opacity: 0.6; box-shadow: inset 0 0 80px color-mix(in srgb, var(--mat-sys-primary) 20%, transparent); } }
+@keyframes unsc-logo-ignite { 0% { opacity: 0; filter: drop-shadow(0 0 0 transparent); } 15% { opacity: 0.7; filter: drop-shadow(0 0 15px var(--mat-sys-primary)); } 30% { opacity: 0.2; filter: none; } 50%, 100% { opacity: 0.5; filter: drop-shadow(0 0 30px var(--mat-sys-primary)); } }
 @keyframes unsc-scan-sweep-once { 0% { top: -15%; opacity: 0; transform: scaleX(0.8); } 15% { opacity: 1; transform: scaleX(1); } 85% { opacity: 1; transform: scaleX(1); } 100% { top: 115%; opacity: 0; transform: scaleX(0.8); } }
+@keyframes unsc-ring-spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+@keyframes unsc-shockwave { 0% { transform: scale(0.95); opacity: 0.9; } 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes unsc-progress-scan { 0% { width: 5%; } 60% { width: 68%; } 100% { width: 88%; } }

@@ -22,6 +22,7 @@ export class ConnexionPage implements OnInit
     protected enCoursDeScan = signal<boolean>(false);
     protected accesAutorise = signal<boolean>(false);
     protected accesRefuse = signal<boolean>(false);
+    protected nomOperateur = signal<string>("");
 
     private readonly estMobile = window.innerWidth <= 800;
     private authServ = inject(AuthentificationService);
@@ -55,17 +56,16 @@ export class ConnexionPage implements OnInit
         this.accesRefuse.set(false);
 
         const DATE_DEBUT = Date.now();
-        const TEMPS_MINIMUM_SCAN = 2000;
+        const TEMPS_MINIMUM_SCAN = 1200;
 
         this.authServ.Connexion(this.form.value).subscribe({
             next: (retour) =>
             {
-                // On calcule le temps que l'API a mis à répondre
                 const tempsEcoule = Date.now() - DATE_DEBUT;
-                // S'il reste du temps sur nos 2 secondes obligatoires, on patiente
                 const tempsRestant = Math.max(0, TEMPS_MINIMUM_SCAN - tempsEcoule);
 
                 setTimeout(() => {
+                    this.nomOperateur.set(retour.nom);
                     this.enCoursDeScan.set(false);
                     this.accesAutorise.set(true);
 
@@ -79,7 +79,7 @@ export class ConnexionPage implements OnInit
                         this.authServ.nbPointBanque.set(retour.nbPointBanque);
                         this.authServ.peutModifierBanque.set(retour.droit.peutModifierBanque);
                         this.router.navigateByUrl("/personnage");
-                    }, 3500);
+                    }, 1500);
                 }, tempsRestant);
             },
             error: () => 
@@ -96,7 +96,7 @@ export class ConnexionPage implements OnInit
                     {
                         this.accesRefuse.set(false);
                         this.btnClick.set(false);
-                    }, 3500);
+                    }, 2200);
                 }, tempsRestant);
             }
         });

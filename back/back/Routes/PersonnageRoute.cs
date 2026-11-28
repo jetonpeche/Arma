@@ -19,7 +19,8 @@ public static class PersonnageRoute
 
           builder.MapGet("lister-mort", ListerMortAsync)
                .WithDescription("Lister les personnages morts")
-               .Produces<PersonnageMortReponse[]>();
+               .Produces<PersonnageMortReponse[]>()
+               .AllowAnonymous();
 
           builder.MapGet("lister-reserve", ListerReserveAsync)
                .WithDescription("Lister les personnages en reserves")
@@ -149,6 +150,7 @@ public static class PersonnageRoute
 
         var liste = db.GetCollection<PersonnageMort>().Query()
           .Include(x => x.Campagne)
+          .ToEnumerable()
           .Select(x => new PersonnageMortReponse
           {
                Id = x.Id,
