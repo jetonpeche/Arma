@@ -9,12 +9,15 @@ import { GridContainer, GridElement } from "@jetonpeche/angular-responsive";
 import { EAppartenancePlanete, EStatusPlanete, ETypePlanete } from '@enums/EStatusPlanete';
 import { MatSelectModule } from '@angular/material/select';
 import {MatCheckboxModule} from '@angular/material/checkbox';
+import { MatButtonModule } from '@angular/material/button';
 import { VaisseauService } from '@services/VaisseauService';
 import { VaisseauLeger } from '@models/Vaisseau';
+import { SystemeService } from '@services/SystemeService';
+import { SystemeLeger } from '@models/Systeme';
 
 @Component({
     selector: 'app-ajouter-modifier-planete-origine',
-    imports: [MatCheckboxModule, MatSelectModule, MatDialogModule, InputText, ButtonLoader, ReactiveFormsModule, InputTextarea, GridContainer, GridElement],
+    imports: [MatButtonModule, MatCheckboxModule, MatSelectModule, MatDialogModule, InputText, ButtonLoader, ReactiveFormsModule, InputTextarea, GridContainer, GridElement],
     templateUrl: './ajouter-modifier-planete-origine.html',
 })
 export class AjouterModifierPlaneteOrigine implements OnInit
@@ -23,6 +26,7 @@ export class AjouterModifierPlaneteOrigine implements OnInit
     protected labelBtn = signal<string>("Ajouter");
     protected btnClick = signal<boolean>(false);
     protected listeVaisseau = signal<VaisseauLeger[]>([]);
+    protected listeSysteme = signal<SystemeLeger[]>([]);
     protected listeType = [
         { valeur: ETypePlanete.Asteroide, nom: "Asteroide" },
         { valeur: ETypePlanete.Halo, nom: "Halo" },
@@ -68,8 +72,10 @@ export class AjouterModifierPlaneteOrigine implements OnInit
     private matDialogData: PlaneteOrigine = inject(MAT_DIALOG_DATA);
     private planeteServ = inject(PlaneteService);
     private vaisseauServ = inject(VaisseauService);
+    private systemeServ = inject(SystemeService);
     private snackBarServ = inject(SnackBarService);
     private dialogRef = inject(MatDialogRef<AjouterModifierPlaneteOrigine>);
+    protected afficherSelectSysteme = !this.matDialogData?.idSysteme;
 
     ngOnInit(): void 
     {
@@ -79,6 +85,13 @@ export class AjouterModifierPlaneteOrigine implements OnInit
         this.vaisseauServ.ListerLeger().subscribe({
             next: (retour) => this.listeVaisseau.set(retour)
         });
+
+        if (this.afficherSelectSysteme)
+        {
+            this.systemeServ.ListerLeger().subscribe({
+                next: (retour) => this.listeSysteme.set(retour)
+            });
+        }
 
         this.form = new FormGroup({
             nom: new FormControl(this.matDialogData?.nom ?? null, [Validators.maxLength(70)]),
@@ -91,9 +104,9 @@ export class AjouterModifierPlaneteOrigine implements OnInit
             peutReparerVaisseau: new FormControl(this.matDialogData?.peutReparerVaisseau ?? false),
             listeIdVaisseauReparable: new FormControl<number[]>(this.matDialogData?.listeIdVaisseauReparable ?? []),
 
-            idSysteme: new FormControl(this.matDialogData.idSysteme),
-            positionX: new FormControl(this.matDialogData.positionX),
-            positionY: new FormControl(this.matDialogData.positionY)
+            idSysteme: new FormControl(this.matDialogData?.idSysteme ?? null, [Validators.required]),
+            positionX: new FormControl(this.matDialogData?.positionX ?? 50),
+            positionY: new FormControl(this.matDialogData?.positionY ?? 50)
         });
     }
 
