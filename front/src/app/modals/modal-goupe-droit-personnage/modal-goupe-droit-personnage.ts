@@ -4,7 +4,6 @@ import { PersonnageDroitGroupe, PersonnageDroitGroupeRequete } from '@models/Per
 import { DroitGroupeService } from '@services/DroitGroupeService';
 import { MatSelectChange, MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
-import { MatListModule } from '@angular/material/list';
 import { AutocompleteDataSource, ButtonLoader, InputAutocomplete } from "@jetonpeche/angular-mat-input";
 import { MatIconModule } from "@angular/material/icon";
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -19,7 +18,7 @@ type DroitGroupeLeger =
 
 @Component({
   selector: 'app-modal-goupe-droit-personnage',
-  imports: [MatListModule, MatButtonModule, MatDialogModule, MatSelectModule, InputAutocomplete, ButtonLoader, MatIconModule, MatTooltipModule, ReactiveFormsModule],
+  imports: [MatButtonModule, MatDialogModule, MatSelectModule, InputAutocomplete, ButtonLoader, MatIconModule, MatTooltipModule, ReactiveFormsModule],
   templateUrl: './modal-goupe-droit-personnage.html',
   styleUrl: './modal-goupe-droit-personnage.scss',
 })

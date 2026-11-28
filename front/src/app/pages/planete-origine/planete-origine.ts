@@ -1,11 +1,12 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ETypeRessource } from '@enums/ETypeRessource';
 import { EUrl } from '@enums/EUrl';
 import { AjouterModifierPlaneteOrigine } from '@modals/ajouter-modifier-planete-origine/ajouter-modifier-planete-origine';
@@ -20,7 +21,7 @@ import { InputFile } from "@jetonpeche/angular-mat-input";
 
 @Component({
   selector: 'app-planete-origine',
-  imports: [MatIconModule, MatPaginatorModule, MatFormFieldModule, MatInputModule, MatCardModule, MatButtonModule, InputFile],
+  imports: [DecimalPipe, MatIconModule, MatTooltipModule, MatFormFieldModule, MatInputModule, MatCardModule, MatButtonModule, InputFile],
   templateUrl: './planete-origine.html',
   styleUrl: './planete-origine.scss',
 })
@@ -29,6 +30,23 @@ export class PlaneteOriginePage implements OnInit
     protected listePlanete = signal<PlaneteOrigine[]>([]);
     protected nbElement = signal<number>(0);
     protected pageIndex = signal<number>(0);
+    protected readonly PAGE_SIZE = 12;
+    protected totalPages = computed(() => Math.max(1, Math.ceil(this.nbElement() / this.PAGE_SIZE)));
+    protected pagesVisibles = computed(() =>
+    {
+        const total = this.totalPages();
+        const courant = this.pageIndex();
+        const maxBoutons = 5;
+
+        if (total <= maxBoutons)
+            return Array.from({ length: total }, (_, i) => i);
+
+        let debut = Math.max(0, courant - 2);
+        let fin = Math.min(total - 1, debut + maxBoutons - 1);
+        debut = Math.max(0, fin - maxBoutons + 1);
+
+        return Array.from({ length: fin - debut + 1 }, (_, i) => debut + i);
+    });
     protected btnClick = signal<boolean>(false);
     protected droit: Droit;
     protected droitFichier: Droit;
@@ -48,21 +66,21 @@ export class PlaneteOriginePage implements OnInit
         this.droitFichier = this.authServ.RecupererDroit(EUrl.UploadFichier);
     }
 
-    protected handlePageEvent(e: PageEvent): void
+    protected AllerPage(_pageIndex: number): void
     {
-        const conteneurScroll = document.querySelector('mat-sidenav-content') 
-                             || document.querySelector('.mat-drawer-content') 
+        const cible = Math.min(Math.max(_pageIndex, 0), this.totalPages() - 1);
+        if (cible === this.pageIndex())
+            return;
+
+        const conteneurScroll = document.querySelector('mat-drawer-content, mat-sidenav-content, .mat-drawer-content')
                              || document.documentElement;
 
-        if (conteneurScroll) 
-        {
-            conteneurScroll.scrollTo({
-                top: 0,
-                behavior: 'smooth'
-            });
-        }
+        conteneurScroll?.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
 
-        this.Lister(e.pageIndex + 1);
+        this.Lister(cible + 1);
     }
 
     protected Recherche(_valeur: string): void
