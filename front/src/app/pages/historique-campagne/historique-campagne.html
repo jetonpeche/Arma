@@ -72,20 +72,32 @@
     @if(campagneCourante(); as camp) 
     {
         <div class="campaign-briefing">
+            <div class="briefing-telemetry">
+                @if(camp.intervalDate) {
+                    <span class="c-dates">
+                        <mat-icon>date_range</mat-icon>
+                        {{ camp.intervalDate }}
+                    </span>
+                }
+                <span class="c-stat">
+                    <mat-icon>article</mat-icon>
+                    {{ nbElement() }} RAPPORT{{ nbElement() > 1 ? 'S' : '' }} A.A.R
+                </span>
+                @if(camp.estVerrouiller) {
+                    <span class="c-locked">
+                        <mat-icon>lock</mat-icon>
+                        ARCHIVE VERROUILLÉE
+                    </span>
+                } @else {
+                    <span class="c-active">
+                        <mat-icon>radar</mat-icon>
+                        THÉÂTRE ACTIF
+                    </span>
+                }
+            </div>
+
             @if(camp.resumer) {
                 <p class="c-resumer">{{ camp.resumer }}</p>
-            }
-            @if(camp.intervalDate) {
-                <span class="c-dates">
-                    <mat-icon>date_range</mat-icon>
-                    {{ camp.intervalDate }}
-                </span>
-            }
-            @if(camp.estVerrouiller) {
-                <span class="c-locked">
-                    <mat-icon>lock</mat-icon>
-                    CAMPAGNE VERROUILLÉE
-                </span>
             }
             @if(listeMortCampagne().length > 0) {
                 <div class="campaign-casualties">
@@ -107,10 +119,16 @@
     }
 </div>
 
-<!-- BATAILLON - DOSSIERS DATAPAD -->
+<!-- BATAILLON - TIMELINE & DOSSIERS DATAPAD -->
+<div class="aar-timeline">
 @for (element of listeHistoriqueCampagne(); track element.id) 
 {
-    <div class="unsc-datapad-dossier">
+    <div class="aar-entry">
+        <div class="aar-node" aria-hidden="true">
+            <span class="node-dot"></span>
+        </div>
+
+        <div class="unsc-datapad-dossier">
         
         <!-- BARRE DE CLASSIFICATION -->
         <div class="dossier-top-bar">
@@ -263,14 +281,52 @@
             }
         </div>
     </div>
+    </div>
 }
+@empty {
+    <div class="aar-empty-state">
+        <mat-icon>folder_off</mat-icon>
+        <h3>AUCUN RAPPORT ARCHIVÉ</h3>
+        <p>// Aucun débriefing post-opérationnel enregistré pour ce théâtre d'opérations.</p>
+    </div>
+}
+</div>
 
-<mat-paginator class="unsc-paginator"
-               (page)="handlePageEvent($event)"
-               [pageSize]="5"
-               [length]="nbElement()"
-               [pageIndex]="pageIndex()"
-               showFirstLastButtons
-               hidePageSize
-               aria-label="Sélectionner page">
-</mat-paginator>
+@if (totalPages() > 1)
+{
+    <nav class="unsc-tactical-paginator" aria-label="Pagination des archives">
+        <div class="paginator-telemetry">
+            <span class="telemetry-dot"></span>
+            <span>ARCHIVES // PAGE {{ (pageIndex() + 1) | number:'2.0-0' }} / {{ totalPages() | number:'2.0-0' }}</span>
+            <span class="telemetry-total">({{ nbElement() }} RAPPORTS)</span>
+        </div>
+
+        <div class="paginator-controls">
+            <button type="button" class="page-btn nav-btn" [disabled]="pageIndex() === 0" (click)="AllerPage(0)" matTooltip="Première page">
+                <mat-icon>first_page</mat-icon>
+            </button>
+            <button type="button" class="page-btn nav-btn" [disabled]="pageIndex() === 0" (click)="AllerPage(pageIndex() - 1)" matTooltip="Page précédente">
+                <mat-icon>chevron_left</mat-icon>
+            </button>
+
+            <div class="page-numbers">
+                @for (p of pagesVisibles(); track p)
+                {
+                    <button type="button"
+                            class="page-btn number-btn"
+                            [class.active]="p === pageIndex()"
+                            (click)="AllerPage(p)">
+                        {{ (p + 1) | number:'2.0-0' }}
+                    </button>
+                }
+            </div>
+
+            <button type="button" class="page-btn nav-btn" [disabled]="pageIndex() >= totalPages() - 1" (click)="AllerPage(pageIndex() + 1)" matTooltip="Page suivante">
+                <mat-icon>chevron_right</mat-icon>
+            </button>
+            <button type="button" class="page-btn nav-btn" [disabled]="pageIndex() >= totalPages() - 1" (click)="AllerPage(totalPages() - 1)" matTooltip="Dernière page">
+                <mat-icon>last_page</mat-icon>
+            </button>
+        </div>
+    </nav>
+}

@@ -13,7 +13,6 @@ import { DialogConfirmationService } from '@services/DialogConfirmationService';
 import { InputFile } from "@jetonpeche/angular-mat-input";
 import { ETypeRessource } from '@enums/ETypeRessource';
 import { FichierService } from '@services/FichierService';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { AjouterModifierHistoriqueCampagne } from '@modals/ajouter-modifier-historique-campagne/ajouter-modifier-historique-campagne';
 import { DecimalPipe, SlicePipe, UpperCasePipe } from '@angular/common';
 import { Campagne } from '@models/Campagne';
@@ -26,7 +25,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 
 @Component({
   selector: 'app-historique-campagne',
-  imports: [MatTooltipModule, MatSelectModule, SlicePipe, DecimalPipe, UpperCasePipe, MatPaginatorModule, MatButtonModule, MatIconModule, MatCardModule, GridContainer, GridElement, InputFile],
+  imports: [MatTooltipModule, MatSelectModule, SlicePipe, DecimalPipe, UpperCasePipe, MatButtonModule, MatIconModule, MatCardModule, GridContainer, GridElement, InputFile],
   templateUrl: './historique-campagne.html',
   styleUrl: './historique-campagne.scss',
 })
@@ -55,6 +54,24 @@ export class HistoriqueCampagnePage implements OnInit
 
     protected campagneCourante = computed(() => {
         return this.listeCampagne().find(c => c.id == this.idCampagneSelectionnee()) || null;
+    });
+
+    protected readonly PAGE_SIZE = 5;
+    protected totalPages = computed(() => Math.max(1, Math.ceil(this.nbElement() / this.PAGE_SIZE)));
+    protected pagesVisibles = computed(() =>
+    {
+        const total = this.totalPages();
+        const courant = this.pageIndex();
+        const maxBoutons = 5;
+
+        if (total <= maxBoutons)
+            return Array.from({ length: total }, (_, i) => i);
+
+        let debut = Math.max(0, courant - 2);
+        let fin = Math.min(total - 1, debut + maxBoutons - 1);
+        debut = Math.max(0, fin - maxBoutons + 1);
+
+        return Array.from({ length: fin - debut + 1 }, (_, i) => debut + i);
     });
 
     protected listeMortCampagne = computed(() => {
@@ -87,14 +104,16 @@ export class HistoriqueCampagnePage implements OnInit
         });
     }
 
-    handlePageEvent(e: PageEvent): void
+    protected AllerPage(_pageIndex: number): void
     {
-        const conteneurScroll = document.querySelector('mat-sidenav-content') || document.documentElement;
+        const cible = Math.min(Math.max(_pageIndex, 0), this.totalPages() - 1);
+        if (cible === this.pageIndex())
+            return;
 
-        if (conteneurScroll) 
-            conteneurScroll.scrollTo({ top: 0, behavior: 'smooth' });
+        const conteneurScroll = document.querySelector('mat-drawer-content, mat-sidenav-content') || document.documentElement;
+        conteneurScroll?.scrollTo({ top: 0, behavior: 'smooth' });
 
-        this.ListerHistorique(this.idCampagneSelectionnee(), e.pageIndex + 1);
+        this.ListerHistorique(this.idCampagneSelectionnee(), cible + 1);
     }
 
     protected UploadFichier(_idHistoriqueCompagne: number, _ancienUrlFichier: string, _fichier: File): void
