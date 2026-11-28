@@ -17,16 +17,19 @@ public static class HistoriqueCampagneRoute
           builder.MapGet("lister-campagne", ListerCampagneAsync)
                .WithDescription("Lister les campagnes")
                .Produces<PaginationReponse<HistoriqueCampagneReponse>>()
-               .AllowAnonymous();
+               .AllowAnonymous()
+               .RequireRateLimiting("public-anti-spam");
 
           builder.MapGet("lister-historique/{idCampagne:int}", ListerHistoriqueAsync)
                .WithDescription("Lister l'historique d'une campagne")
                .Produces<PaginationReponse<HistoriqueCampagneReponse>>()
-               .AllowAnonymous();
+               .AllowAnonymous()
+               .RequireRateLimiting("public-anti-spam");
 
           builder.MapGet("lister-resume-planete", ListerResumePlaneteAsync)
                .WithDescription("Lister le nombre de rapports par planète")
-               .AllowAnonymous();
+               .AllowAnonymous()
+               .RequireRateLimiting("public-anti-spam");
 
           builder.MapPost("ajouter-historique", AjouterHistoriqueAsync)
                .WithDescription("Ajouter un historique de campagne")

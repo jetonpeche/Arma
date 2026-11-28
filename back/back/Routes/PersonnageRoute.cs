@@ -20,7 +20,8 @@ public static class PersonnageRoute
           builder.MapGet("lister-mort", ListerMortAsync)
                .WithDescription("Lister les personnages morts")
                .Produces<PersonnageMortReponse[]>()
-               .AllowAnonymous();
+               .AllowAnonymous()
+               .RequireRateLimiting("public-anti-spam");
 
           builder.MapGet("lister-reserve", ListerReserveAsync)
                .WithDescription("Lister les personnages en reserves")

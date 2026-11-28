@@ -18,6 +18,7 @@ public static class AuthentificationRoute
           builder.MapPost("connexion", ConnexionAsync)
                .WithDescription("Connexion au compte du personnage")
                .AllowAnonymous()
+               .RequireRateLimiting("auth-anti-spam")
                .ProducesBadRequest()
                .ProducesNotFound()
                .Produces<ConnexionReponse>();
@@ -25,7 +26,8 @@ public static class AuthentificationRoute
           builder.MapPost("inscription", InscriptionAsync)
                .ProducesBadRequest()
                .ProducesNoContent()
-               .AllowAnonymous();
+               .AllowAnonymous()
+               .RequireRateLimiting("auth-anti-spam");
 
           return builder;
      }

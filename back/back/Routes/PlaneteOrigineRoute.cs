@@ -14,27 +14,32 @@ public static class PlaneteOrigineRoute
         builder.MapGet("lister/{idSysteme:int}", ListerAsync)
               .WithDescription("Lister les planetes d'un secteur")
               .Produces<PlaneteOrigineReponse[]>()
-              .AllowAnonymous();
+              .AllowAnonymous()
+              .RequireRateLimiting("public-anti-spam");
 
           builder.MapGet("lister-origine", ListerOrigineAsync)
                 .WithDescription("Lister les planetes d'origine (selectionnable pour les personnages)")
                 .Produces<PlaneteOrigineLegerReponse[]>()
-                .AllowAnonymous();
+                .AllowAnonymous()
+                .RequireRateLimiting("public-anti-spam");
 
           builder.MapGet("lister-paginer", ListerPaginerAsync)
                 .WithDescription("Lister les planetes paginer")
                 .Produces<PaginationReponse<PlaneteOrigineReponse>>()
-                .AllowAnonymous();
+                .AllowAnonymous()
+                .RequireRateLimiting("public-anti-spam");
 
           builder.MapGet("lister-leger", ListerLegerAsync)
             .WithDescription("Lister les planetes aleger")
             .Produces<PlaneteOrigineLegerReponse[]>()
-            .AllowAnonymous();
+            .AllowAnonymous()
+            .RequireRateLimiting("public-anti-spam");
 
           builder.MapGet("lister-reparation", ListerReparationAsync)
             .WithDescription("Lister les planetes pouvant réparer des vaisseaux")
             .Produces<PlaneteReparationReponse[]>()
-            .AllowAnonymous();
+            .AllowAnonymous()
+            .RequireRateLimiting("public-anti-spam");
 
         builder.MapGet("lister-connexion", ListerConnexionAsync)
             .WithDescription("Lister les connexions entre les planetes")

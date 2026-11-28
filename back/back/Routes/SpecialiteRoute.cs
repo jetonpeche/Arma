@@ -1,4 +1,4 @@
-﻿using back.Extensions;
+using back.Extensions;
 using back.Models;
 using back.ModelsImport;
 using LiteDB;
@@ -12,7 +12,8 @@ public static class SpecialiteRoute
     {
           builder.MapGet("lister", ListerAsync)
                .WithDescription("Lister les spécialités")
-               .AllowAnonymous();
+               .AllowAnonymous()
+               .RequireRateLimiting("public-anti-spam");
 
           builder.MapPost("ajouter", AjouterAsync)
                .WithDescription("Ajouter une nouvelle spécialité")

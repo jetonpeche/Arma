@@ -1,4 +1,4 @@
-﻿using back.Extensions;
+using back.Extensions;
 using back.Models;
 using back.ModelsExport;
 using back.ModelsImport;
@@ -14,7 +14,8 @@ public static class GradeRoute
         builder.MapGet("lister", ListerAsync)
             .WithDescription("Lister les grades")
             .Produces<GradeReponse[]>()
-            .AllowAnonymous();
+            .AllowAnonymous()
+            .RequireRateLimiting("public-anti-spam");
 
         builder.MapPost("ajouter", AjouterAsync)
             .WithDescription("Ajouter un nouveau grade")
