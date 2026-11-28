@@ -5,8 +5,9 @@ import { DroitGroupeService } from '@services/DroitGroupeService';
 import { MatSelectChange, MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatListModule } from '@angular/material/list';
-import { AutocompleteDataSource, InputAutocomplete } from "@jetonpeche/angular-mat-input";
+import { AutocompleteDataSource, ButtonLoader, InputAutocomplete } from "@jetonpeche/angular-mat-input";
 import { MatIconModule } from "@angular/material/icon";
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { SnackBarService } from '@services/SnackBarService';
 
@@ -18,7 +19,7 @@ type DroitGroupeLeger =
 
 @Component({
   selector: 'app-modal-goupe-droit-personnage',
-  imports: [MatListModule, MatButtonModule, MatDialogModule, MatSelectModule, InputAutocomplete, MatIconModule, ReactiveFormsModule],
+  imports: [MatListModule, MatButtonModule, MatDialogModule, MatSelectModule, InputAutocomplete, ButtonLoader, MatIconModule, MatTooltipModule, ReactiveFormsModule],
   templateUrl: './modal-goupe-droit-personnage.html',
   styleUrl: './modal-goupe-droit-personnage.scss',
 })
@@ -29,6 +30,7 @@ export class ModalGoupeDroitPersonnage implements OnInit
     protected listePersonnageDroitGroupe = signal<PersonnageDroitGroupe[]>([]);
     protected listePersonnageAutoComplete = signal<AutocompleteDataSource[]>([]);
     protected listeDroitGroupe = signal<DroitGroupeLeger[]>([]);
+    protected idDroitGroupeSelectionne = signal<number | null>(null);
 
     protected formControl = new FormControl();
     protected btnClick = signal<boolean>(false);
@@ -47,7 +49,7 @@ export class ModalGoupeDroitPersonnage implements OnInit
         this.formControl.valueChanges.subscribe({
             next: (idPersonnage) =>
             {
-                if(!isNaN(idPersonnage))
+                if(idPersonnage && !isNaN(idPersonnage))
                     this.Ajouter(idPersonnage);
             }
         });
@@ -107,14 +109,19 @@ export class ModalGoupeDroitPersonnage implements OnInit
 
     protected ChoisirGroupeDroit(_event: MatSelectChange): void
     {
-        this.idDroitGroupe = _event.value;
-        
-        // recuperer les personnages qui ne sont pas dans le droit
-        let listeAutocomplete = this.listePersonnage()
+        this.AppliquerGroupe(_event.value);
+    }
+
+    private AppliquerGroupe(_idDroitGroupe: number): void
+    {
+        this.idDroitGroupe = _idDroitGroupe;
+        this.idDroitGroupeSelectionne.set(_idDroitGroupe);
+
+        const listeAutocomplete = this.listePersonnage()
             .filter(x => x.idDroitGroupe != this.idDroitGroupe)
             .map(x => ({ value: x.id, display: x.nom }));
 
-        let listePersonnage = this.listePersonnage()
+        const listePersonnage = this.listePersonnage()
             .filter(x => x.idDroitGroupe == this.idDroitGroupe);
 
         this.listePersonnageAutoComplete.set(listeAutocomplete);
@@ -127,6 +134,8 @@ export class ModalGoupeDroitPersonnage implements OnInit
             next: (retour) => 
             {
                 this.listePersonnage.set(retour);
+                if (this.listeDroitGroupe().length > 0)
+                    this.AppliquerGroupe(this.listeDroitGroupe()[0].id);
             }
         });
     }

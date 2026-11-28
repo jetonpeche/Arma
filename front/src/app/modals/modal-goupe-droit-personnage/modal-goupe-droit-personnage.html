@@ -1,33 +1,55 @@
-<h2 mat-dialog-title>Modifier groupe droit personnage</h2>
-<mat-dialog-content>
-    <mat-form-field style="margin-bottom: 5px;">
-        <mat-label>Groupe droit</mat-label>
-        <mat-select (selectionChange)="ChoisirGroupeDroit($event)">
-            @for (element of listeDroitGroupe(); track element.id) 
+<h2 mat-dialog-title>Affectation des habilitations</h2>
+
+<mat-dialog-content class="affectation-content">
+    <div class="section-label">>> GROUPE D'HABILITATION CIBLE</div>
+    <mat-form-field class="group-select">
+        <mat-label>Groupe de droit</mat-label>
+        <mat-icon matPrefix>shield</mat-icon>
+        <mat-select [value]="idDroitGroupeSelectionne()" (selectionChange)="ChoisirGroupeDroit($event)">
+            @for (element of listeDroitGroupe(); track element.id)
             {
                 <mat-option [value]="element.id">{{ element.nom }}</mat-option>
             }
         </mat-select>
     </mat-form-field>
 
-    <jp-autocomplete [dataSource]="listePersonnageAutoComplete()" 
-                                [formControl]="formControl" />
+    @if (idDroitGroupeSelectionne() !== null)
+    {
+        <div class="section-label">>> AJOUTER UN OPÉRATEUR</div>
+        <jp-autocomplete label="Rechercher un opérateur..."
+                         [dataSource]="listePersonnageAutoComplete()"
+                         [formControl]="formControl" />
 
-    <div>
-        @for (element of listePersonnageDroitGroupe(); track $index) 
-        {
-            <div class="flex">
-                <span style="font-size: 1em; padding-top: 10px;">{{ element.nom }}</span>
-                <span>
-                    <button (click)="Supprimer(element)" matIconButton>
+        <div class="members-header">
+            <span class="section-label">>> OPÉRATEURS AFFECTÉS</span>
+            <span class="members-count">{{ listePersonnageDroitGroupe().length }}</span>
+        </div>
+
+        <div class="members-list">
+            @for (element of listePersonnageDroitGroupe(); track element.id)
+            {
+                <div class="member-row">
+                    <div class="member-info">
+                        <mat-icon class="member-icon">badge</mat-icon>
+                        <span class="member-name">{{ element.nom }}</span>
+                    </div>
+                    <button mat-icon-button class="btn-remove" matTooltip="Retirer du groupe" (click)="Supprimer(element)">
                         <mat-icon>close</mat-icon>
                     </button>
-                </span>
-            </div>
-        }
-    </div>
+                </div>
+            }
+            @empty
+            {
+                <div class="members-empty">
+                    <mat-icon>person_off</mat-icon>
+                    <span>Aucun opérateur affecté à ce groupe.</span>
+                </div>
+            }
+        </div>
+    }
 </mat-dialog-content>
+
 <mat-dialog-actions>
     <button matButton="text" mat-dialog-close>Fermer</button>
-    <button matButton="filled" (click)="Valider()">Valider</button>
+    <jp-button-loader label="Valider" [loading]="btnClick()" (clicked)="Valider()" />
 </mat-dialog-actions>

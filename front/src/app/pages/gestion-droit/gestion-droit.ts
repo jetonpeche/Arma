@@ -71,7 +71,7 @@ export class GestionDroitPage implements OnInit
         this.dialog.open(ModalGoupeDroitPersonnage, {
             width: this.estMobile ? "95%" : "30%",
             maxWidth: "100vw",
-            data: this.listeDroitGroupe().map(x => ({ id: x.id, nom: x.nom }))
+            data: this.listeFiltree().map(x => ({ id: x.id, nom: x.nom }))
         });
     }
     

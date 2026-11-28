@@ -1,5 +1,104 @@
-.flex
-{
+.affectation-content {
     display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 320px;
+}
+
+.section-label {
+    font-family: 'Courier New', Courier, monospace;
+    font-weight: 900;
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+    color: var(--mat-sys-primary);
+}
+
+.group-select {
+    width: 100%;
+
+    mat-icon {
+        color: var(--mat-sys-primary);
+        margin-right: 6px;
+    }
+}
+
+.members-header {
+    display: flex;
+    align-items: center;
     justify-content: space-between;
+    margin-top: 4px;
+
+    .members-count {
+        padding: 2px 10px;
+        font-family: 'Courier New', Courier, monospace;
+        font-weight: 900;
+        font-size: 0.8rem;
+        background: color-mix(in srgb, var(--mat-sys-primary) 15%, transparent);
+        border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 40%, transparent);
+        color: var(--mat-sys-primary);
+    }
+}
+
+.members-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 280px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.member-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px 6px 12px;
+    background-color: color-mix(in srgb, var(--mat-sys-surface-container) 85%, #000);
+    border-left: 3px solid color-mix(in srgb, var(--mat-sys-primary) 65%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mat-sys-outline-variant) 35%, transparent);
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+
+    .member-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+
+        .member-icon {
+            font-size: 18px;
+            width: 18px;
+            height: 18px;
+            color: var(--mat-sys-tertiary);
+        }
+
+        .member-name {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: 800;
+            font-size: 0.9rem;
+            color: var(--mat-sys-on-surface);
+        }
+    }
+
+    .btn-remove {
+        color: var(--mat-sys-error);
+    }
+}
+
+.members-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 20px;
+    border: 1px dashed color-mix(in srgb, var(--mat-sys-outline-variant) 50%, transparent);
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.82rem;
+    color: var(--mat-sys-on-surface-variant);
+
+    mat-icon { font-size: 20px; width: 20px; height: 20px; }
+}
+
+:host-context(html.light-mode) {
+    .member-row {
+        background-color: var(--mat-sys-surface-container-high);
+    }
 }
