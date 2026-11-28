@@ -69,7 +69,7 @@ export class GestionDroitPage implements OnInit
     protected OuvrirModalDroitGroupePersonnage(): void
     {
         this.dialog.open(ModalGoupeDroitPersonnage, {
-            width: this.estMobile ? "95%" : "30%",
+            width: this.estMobile ? "95%" : "540px",
             maxWidth: "100vw",
             data: this.listeFiltree().map(x => ({ id: x.id, nom: x.nom }))
         });
