@@ -146,7 +146,7 @@ public static class PlaneteOrigineRoute
             .Where(x => x.Systeme.Id == _idSysteme)
             .OrderBy(x => x.Nom)
             .ToList()
-            .Select(x => new PlaneteOrigineReponse
+            .ConvertAll(x => new PlaneteOrigineReponse
             {
                 Id = x.Id,
                 Nom = x.Nom,
@@ -163,8 +163,7 @@ public static class PlaneteOrigineRoute
                 ListeIdVaisseauReparable = x.ListeIdVaisseauReparable ?? [],
                 ListeOrbite = x.ListeOrbite ?? [],
                 NomFichier = x.NomFichier != null ? _httpContext.Request.Scheme + "://" + _httpContext.Request.Host.Value + _httpContext.Request.PathBase.Value + Constant.CHEMIN_IMG_PLANETE + x.NomFichier : ""
-            })
-            .ToList();
+            });
 
         return Results.Extensions.Ok(liste, PlaneteOrigineReponseContext.Default);
     }
@@ -328,7 +327,7 @@ public static class PlaneteOrigineRoute
         string? nom = string.IsNullOrWhiteSpace(_requete.Nom) ? null : _requete.Nom.XSS();
         string? description = string.IsNullOrWhiteSpace(_requete.Description) ? null : _requete.Description.XSS();
 
-        var listeVaisseauReparable = _requete.PeutReparerVaisseau ? new List<int>(_requete.ListeIdVaisseauReparable) : new List<int>();
+        var listeVaisseauReparable = _requete.PeutReparerVaisseau ? [.. _requete.ListeIdVaisseauReparable] : new List<int>();
 
         var ok = db.GetCollection<PlaneteOrigine>().UpdateMany(_ => new()
         {
