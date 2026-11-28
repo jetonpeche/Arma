@@ -173,7 +173,7 @@ public static class PlaneteOrigineRoute
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
           var requete = db.GetCollection<PlaneteOrigine>().Query()
-               .Where(x => x.EstPlaneteOrigine)
+               .Where(x => x.EstPlaneteOrigine && x.Nom != null)
               .OrderBy(x => x.Nom)
               .Select(x => new PlaneteOrigineLegerReponse
               {
