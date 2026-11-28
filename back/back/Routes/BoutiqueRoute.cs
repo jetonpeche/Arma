@@ -1,4 +1,4 @@
-﻿using back.Extensions;
+using back.Extensions;
 using back.Models;
 using back.ModelsExport;
 using back.ModelsImport;
@@ -39,6 +39,15 @@ public static class BoutiqueRoute
 
           builder.MapDelete("supprimer/{idBoutique:int}", SupprimerAsync)
                .WithDescription("Supprimer un objet de la boutique")
+               .ProducesNotFound()
+               .ProducesNoContent();
+
+          builder.MapDelete("supprimer-tout", SupprimerToutAsync)
+               .WithDescription("Supprimer toute la boutique et les objets des joueurs")
+               .ProducesNoContent();
+
+          builder.MapDelete("supprimer-objet-personnage/{idPersonnage:int}/{idBoutique:int}", SupprimerObjetPersonnageAsync)
+               .WithDescription("Supprimer un objet de l'inventaire d'un joueur")
                .ProducesNotFound()
                .ProducesNoContent();
 
@@ -408,14 +417,72 @@ public static class BoutiqueRoute
           db.GetCollection<BoutiquePrix>().DeleteMany(x => x.Boutique.Id == _idBoutique);
 
           var personnageCol = db.GetCollection<Personnage>();
-          var listePersonnage = personnageCol.Query()
+          var listePersonnage = personnageCol
+               .Include(x => x.ListeBoutiquePrix)
+               .Include(x => x.ListeBoutiquePrix.Select(y => y.Boutique))
+               .Query()
                .Where(x => x.ListeBoutiquePrix.Select(y => y.Boutique.Id).Any(y => y == _idBoutique))
                .ToList();
 
           foreach (var element in listePersonnage)
-               element.ListeBoutiquePrix.RemoveAll(x => x.Id == _idBoutique);
+               element.ListeBoutiquePrix.RemoveAll(x => x.Boutique != null && x.Boutique.Id == _idBoutique);
 
           personnageCol.Update(listePersonnage);
+
+          return Results.NoContent();
+     }
+
+     async static Task<IResult> SupprimerToutAsync()
+     {
+          using var db = new LiteDatabase(Constant.BDD_NOM);
+
+          var dossierImages = Path.Join(Environment.CurrentDirectory, Constant.CHEMIN_IMG_BOUTIQUE);
+          if (Directory.Exists(dossierImages))
+          {
+               foreach (var fichier in Directory.GetFiles(dossierImages))
+                    File.Delete(fichier);
+          }
+
+          db.GetCollection<Boutique>().DeleteAll();
+          db.GetCollection<BoutiquePrix>().DeleteAll();
+
+          var personnageCol = db.GetCollection<Personnage>();
+          var listePersonnage = personnageCol.FindAll().ToList();
+
+          foreach (var p in listePersonnage)
+          {
+               if (p.ListeBoutiquePrix.Count > 0)
+               {
+                    p.ListeBoutiquePrix.Clear();
+                    personnageCol.Update(p);
+               }
+          }
+
+          return Results.NoContent();
+     }
+
+     async static Task<IResult> SupprimerObjetPersonnageAsync(
+          [FromRoute(Name = "idPersonnage")] int _idPersonnage,
+          [FromRoute(Name = "idBoutique")] int _idBoutique
+     )
+     {
+          if (_idPersonnage <= 0)
+               return Results.NotFound("Le personnage n'existe pas");
+
+          using var db = new LiteDatabase(Constant.BDD_NOM);
+
+          var personnageCol = db.GetCollection<Personnage>();
+          var personnage = personnageCol
+               .Include(x => x.ListeBoutiquePrix)
+               .Include(x => x.ListeBoutiquePrix.Select(y => y.Boutique))
+               .FindById(_idPersonnage);
+
+          if (personnage is null)
+               return Results.NotFound("Le personnage n'existe pas");
+
+          int nbSupprime = personnage.ListeBoutiquePrix.RemoveAll(x => x.Boutique != null && x.Boutique.Id == _idBoutique);
+          if (nbSupprime > 0)
+               personnageCol.Update(personnage);
 
           return Results.NoContent();
      }

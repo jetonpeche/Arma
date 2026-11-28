@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
@@ -13,10 +13,15 @@ import { Droit } from '@models/DroitGroupe';
 import { ButtonLoader } from "@jetonpeche/angular-mat-input";
 import { DialogConfirmationService } from '@services/DialogConfirmationService';
 import { SnackBarService } from '@services/SnackBarService';
+import { HistoriqueCampagneService } from '@services/HistoriqueCampagneService';
+import { Campagne } from '@models/Campagne';
+import { EStatutDisparition } from '@enums/EStatutDisparition';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 
 @Component({
   selector: 'app-cimetiere',
-  imports: [MatCardModule, MatDividerModule, MatIconModule, MatButtonModule, ButtonLoader],
+  imports: [MatCardModule, MatDividerModule, MatIconModule, MatButtonModule, ButtonLoader, MatFormFieldModule, MatSelectModule],
   templateUrl: './cimetiere.html',
   styleUrl: './cimetiere.scss',
 })
@@ -25,8 +30,26 @@ export class Cimetiere implements OnInit
     protected droit: Droit;
     protected btnClick = signal<boolean>(false);
     protected liste = signal<PersonnageMort[]>([]);
+    protected listeCampagne = signal<Campagne[]>([]);
+    protected idCampagneFiltre = signal<number | null>(null);
+    protected statutFiltre = signal<EStatutDisparition | null>(null);
+    protected readonly EStatutDisparition = EStatutDisparition;
+
+    protected listeFiltree = computed(() =>
+    {
+      const idCampagne = this.idCampagneFiltre();
+      const statut = this.statutFiltre();
+
+      return this.liste().filter(x =>
+        (idCampagne === null || x.idCampagne === idCampagne) &&
+        (statut === null || x.statut === statut)
+      );
+    });
+
     private personnageServ = inject(PersonnageService);
+    private histoCampagneServ = inject(HistoriqueCampagneService);
     private authServ = inject(AuthentificationService);
+    protected droitGroupe = this.authServ.droitGroupe;
     private dialogConfirmationServ = inject(DialogConfirmationService);
     private snackBarServ = inject(SnackBarService);
     private dialog = inject(MatDialog);
@@ -36,6 +59,7 @@ export class Cimetiere implements OnInit
     {
       this.droit = this.authServ.RecupererDroit(EUrl.Personnage);
       this.ListerPersonnageMort();
+      this.ListerCampagne();
     }
 
   protected OuvrirModalAjouterModifierMort(_personnageMort?: PersonnageMort): void
@@ -78,6 +102,15 @@ export class Cimetiere implements OnInit
     this.personnageServ.ListerMort().subscribe({
       next: (retour) => {
         this.liste.set(retour);
+      }
+    });
+  }
+
+  private ListerCampagne(): void
+  {
+    this.histoCampagneServ.ListerCampagne().subscribe({
+      next: (retour) => {
+        this.listeCampagne.set(retour);
       }
     });
   }

@@ -1,4 +1,4 @@
-﻿using back.Enums;
+using back.Enums;
 using LiteDB;
 
 namespace back.Models;
@@ -36,6 +36,9 @@ public sealed class VaisseauPosseder
     public string? Information { get; set; }
     public bool EstEpave { get; set; }
     public bool EstPnj { get; set; }
+
+    [BsonRef]
+    public PlaneteOrigine? PlaneteReparation { get; set; }
 }
 
 public sealed class ModuleVaisseauPosseder

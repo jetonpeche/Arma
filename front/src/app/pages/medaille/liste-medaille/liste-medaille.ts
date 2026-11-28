@@ -6,6 +6,7 @@ import { GridContainer, GridElement } from "@jetonpeche/angular-responsive";
 import { Medaille } from '@models/Medaille';
 import { ModalAttribuerMedaille } from '../modal-attribuer-medaille/modal-attribuer-medaille';
 import { Droit } from '@models/DroitGroupe';
+import { AuthentificationService } from '@services/AuthentificationService';
 import { DialogConfirmationService } from '@services/DialogConfirmationService';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -26,6 +27,7 @@ export class ListeMedaille
 
     private dialog = inject(MatDialog);
     private dialogConfirmationServ = inject(DialogConfirmationService);
+    protected droitGroupe = inject(AuthentificationService).droitGroupe;
 
     protected OnClick(_medaille: Medaille): void
     {

@@ -25,6 +25,24 @@ public static class FichierRoute
           [FromForm] FichierRequete _requete
      )
      {
+          int idPersonnage = _httpContext.RecupererIdPersonnage();
+          using (var dbVerif = new LiteDatabase(Constant.BDD_NOM))
+          {
+               var droitGroupe = dbVerif.GetCollection<Personnage>().Query()
+                    .Include(x => x.DroitGroupe)
+                    .Where(x => x.Id == idPersonnage)
+                    .Select(x => x.DroitGroupe)
+                    .FirstOrDefault();
+
+               bool peutEcrireFichier = droitGroupe?.ListeDroit.FirstOrDefault(x => x.RouteGroupe == "upload-fichier")?.PeutEcrire ?? false;
+               bool peutModifierSaPhoto = droitGroupe?.PeutModifierSaPhoto == true
+                    && _requete.TypeRessource == ETypeRessource.Personnage
+                    && _requete.idRessource == idPersonnage;
+
+               if (!peutEcrireFichier && !peutModifierSaPhoto)
+                    return Results.Forbid();
+          }
+
           var resultat = _requete.Fichier.Verifier(1_000_000, []);
 
           if (resultat is not EReponseVerifFichier.Ok)
@@ -109,6 +127,16 @@ public static class FichierRoute
                     return Results.Ok(ConstruireUrlFichier(_httpContext, Constant.CHEMIN_IMG_MEDAILLE + nouveauNomFichierMedaille));
 
                case ETypeRessource.HistoriqueCampagne:
+                    using (var db = new LiteDatabase(Constant.BDD_NOM))
+                    {
+                         var histo = db.GetCollection<HistoriqueCampagne>()
+                              .Include(x => x.Campagne)
+                              .FindById(_requete.idRessource);
+
+                         if (histo?.Campagne?.EstVerrouiller == true)
+                              return Results.BadRequest("La campagne est verrouillée");
+                    }
+
                     var nouveauNomFichierHistoCampagne = await UploadAsync<HistoriqueCampagne>(
                          _requete.idRessource,
                          _requete.Fichier,

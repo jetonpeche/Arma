@@ -1,3 +1,5 @@
+import { EStatutDisparition } from "@enums/EStatutDisparition"
+
 export type PersonnageMortRequete =
 {
     id: number,
@@ -12,7 +14,9 @@ export type PersonnageMortRequete =
     idSpecialite: number,
     idPlaneteOrigine: number,
     dateMort: string,
-    elogeFunebre: string | null
+    elogeFunebre: string | null,
+    idCampagne: number,
+    statut: EStatutDisparition
 }
 
 export type PersonnageMort2Requete = 
@@ -23,7 +27,9 @@ export type PersonnageMort2Requete =
     elogeFunebre: string | null,
     nbOperation: number,
     idSpecialite: number,
-    idGrade: number
+    idGrade: number,
+    idCampagne: number,
+    statut: EStatutDisparition
 }
 
 export type PersonnageMort =
@@ -36,4 +42,7 @@ export type PersonnageMort =
     nomGrade: string | null,
     nomSpecialite: string | null,
     elogeFunebre: string | null,
+    idCampagne: number | null,
+    nomCampagne: string | null,
+    statut: EStatutDisparition
 }

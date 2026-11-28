@@ -1,4 +1,4 @@
-﻿using back.Extensions;
+using back.Extensions;
 using back.Models;
 using back.ModelsExport;
 using back.ModelsImport;
@@ -57,6 +57,11 @@ public static class PersonnageRoute
                .WithDescription("Ajouter les points du grade aux personnages choisi")
                .ProducesNotFound()
                .ProducesBadRequest()
+               .ProducesNoContent();
+
+          builder.MapPatch("modifier-etat-service", ModifierEtatServiceAsync)
+               .WithDescription("Modifier son propre état de service")
+               .ProducesNotFound()
                .ProducesNoContent();
 
           builder.MapDelete("supprimer/{idPersonnage:int}", SupprimerAsync)
@@ -143,6 +148,7 @@ public static class PersonnageRoute
         using var db = new LiteDatabase(Constant.BDD_NOM);
 
         var liste = db.GetCollection<PersonnageMort>().Query()
+          .Include(x => x.Campagne)
           .Select(x => new PersonnageMortReponse
           {
                Id = x.Id,
@@ -152,7 +158,10 @@ public static class PersonnageRoute
                NbOperation = x.NbOperation,
                Nom = x.Nom,
                NomGrade = x.NomGrade,
-               NomSpecialite = x.NomSpecialite
+               NomSpecialite = x.NomSpecialite,
+               IdCampagne = x.Campagne != null ? x.Campagne.Id : null,
+               NomCampagne = x.Campagne != null ? x.Campagne.Nom : null,
+               Statut = x.Statut
           }).ToArray();
 
         return Results.Extensions.Ok(liste, PersonnageMortReponseContext.Default);
@@ -270,6 +279,9 @@ public static class PersonnageRoute
           if (nomSpecialite is null)
                return Results.NotFound("La spécialité n'existe pas");
 
+          if (_requete.IdCampagne <= 0 || !db.GetCollection<Campagne>().Exists(x => x.Id == _requete.IdCampagne))
+               return Results.NotFound("La campagne n'existe pas");
+
           db.GetCollection<PersonnageMort>().Insert(new PersonnageMort
           {
                DateMort = _requete.DateMort.XSS(),
@@ -278,7 +290,9 @@ public static class PersonnageRoute
                NbOperation = _requete.NbOperation,
                Nom = _requete.Nom.XSS(),
                NomGrade = nomGrade,
-               NomSpecialite = nomSpecialite
+               NomSpecialite = nomSpecialite,
+               Campagne = new Campagne { Id = _requete.IdCampagne },
+               Statut = _requete.Statut
           });
 
           return Results.Created();
@@ -359,6 +373,9 @@ public static class PersonnageRoute
         if (personnage is null)
             return Results.NotFound("Le personnage n'existe pas");
 
+        if (_requete.IdCampagne <= 0 || !db.GetCollection<Campagne>().Exists(x => x.Id == _requete.IdCampagne))
+            return Results.NotFound("La campagne n'existe pas");
+
           var idPersonnageMort = db.GetCollection<PersonnageMort>().Insert(new PersonnageMort
           {
               Nom = personnage.Nom,
@@ -367,7 +384,9 @@ public static class PersonnageRoute
               DateNaissance = personnage.DateNaissance,
               DateMort = _requete.DateMort.XSS(),
               NbOperation = personnage.NbOperation,
-              ElogeFunebre = string.IsNullOrWhiteSpace(_requete.ElogeFunebre) ? null : _requete.ElogeFunebre.XSS()
+              ElogeFunebre = string.IsNullOrWhiteSpace(_requete.ElogeFunebre) ? null : _requete.ElogeFunebre.XSS(),
+              Campagne = new Campagne { Id = _requete.IdCampagne },
+              Statut = _requete.Statut
           }).AsInt32;
 
         personnage.DateNaissance = _requete.DateNaissance.XSS();
@@ -423,6 +442,9 @@ public static class PersonnageRoute
           if (nomSpecialite is null)
                return Results.NotFound("La spécialité n'existe pas");
 
+          if (_requete.IdCampagne <= 0 || !db.GetCollection<Campagne>().Exists(x => x.Id == _requete.IdCampagne))
+               return Results.NotFound("La campagne n'existe pas");
+
           var ok = db.GetCollection<PersonnageMort>().Update(new PersonnageMort
           {
                Id = _idPersonnageMort,
@@ -432,7 +454,9 @@ public static class PersonnageRoute
                NbOperation = _requete.NbOperation,
                Nom = _requete.Nom.XSS(),
                NomGrade = nomGrade,
-               NomSpecialite = nomSpecialite
+               NomSpecialite = nomSpecialite,
+               Campagne = new Campagne { Id = _requete.IdCampagne },
+               Statut = _requete.Statut
           });
 
           return ok ? Results.NoContent() : Results.NotFound("Le défund n'existe pas");
@@ -573,6 +597,26 @@ public static class PersonnageRoute
         return ok ? Results.NoContent() : Results.NotFound("La tombe n'existe pas");
     }
 
+     static async Task<IResult> ModifierEtatServiceAsync(
+          HttpContext _httpContext,
+          [FromBody] EtatServiceRequete _requete
+     )
+     {
+          int idPersonnage = _httpContext.RecupererIdPersonnage();
+
+          using var db = new LiteDatabase(Constant.BDD_NOM);
+
+          var personnage = db.GetCollection<Personnage>().FindById(idPersonnage);
+
+          if (personnage is null)
+               return Results.NotFound("Personnage n'existe pas");
+
+          personnage.EtatService = string.IsNullOrWhiteSpace(_requete.EtatService) ? null : _requete.EtatService.XSS();
+          db.GetCollection<Personnage>().Update(personnage);
+
+          return Results.NoContent();
+     }
+
      static async Task<IResult> SupprimerMedailleAsync(
           [FromBody] SupprimerMedaillePersonnageRequete _requete 
      )
@@ -603,3 +647,5 @@ public static class PersonnageRoute
      }
 
 }
+
+public sealed record EtatServiceRequete(string? EtatService);

@@ -42,7 +42,16 @@
             <mat-icon class="ship-icon">rocket_launch</mat-icon>
             <div class="ship-titles">
               <div class="ship-class">{{ vaisseau.nomVaisseau }}</div>
-              <div class="ship-name">{{ vaisseau.nomVaisseauAlias || 'CLASSIFICATION INCONNUE' }}</div>
+              <div class="ship-name">
+                {{ vaisseau.nomVaisseauAlias || 'CLASSIFICATION INCONNUE' }}
+                @if (vaisseau.idPlaneteReparation)
+                {
+                  <mat-icon class="repair-mini-icon"
+                            [matTooltip]="'En réparation : ' + vaisseau.nomPlaneteReparation + (vaisseau.nomSystemeReparation ? ' (' + vaisseau.nomSystemeReparation + ')' : '')">
+                    build
+                  </mat-icon>
+                }
+              </div>
             </div>
         </div>
         <div class="fc-cmd-block">
@@ -280,14 +289,17 @@
       </div>
 
       <!-- ACTIONS DE COMMANDEMENT -->
-      <div class="fc-footer">
-        <button matButton="text" (click)="OuvrirModalModifier(vaisseau)">
-            <mat-icon>edit</mat-icon> MODIFIER
-        </button>
-        <button matButton="text" (click)="OuvrirModalConfirmationDetruit(vaisseau)">
-            <mat-icon>flight_land</mat-icon> DETRUIT
-        </button>
-      </div>
+      @if (droit?.peutEcrire || droitGroupe()?.peutGererFlotte)
+      {
+        <div class="fc-footer">
+          <button matButton="text" (click)="OuvrirModalModifier(vaisseau)">
+              <mat-icon>edit</mat-icon> MODIFIER
+          </button>
+          <button matButton="text" (click)="OuvrirModalConfirmationDetruit(vaisseau)">
+              <mat-icon>flight_land</mat-icon> DETRUIT
+          </button>
+        </div>
+      }
 
     </div>
   }

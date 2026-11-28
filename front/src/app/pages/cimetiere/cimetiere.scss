@@ -91,6 +91,82 @@
     }
 }
 
+.memorial-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+
+    .filter-field {
+        min-width: 240px;
+    }
+}
+
+.marine-kia-card.mia-card {
+    --mia-color: #f59e0b;
+    border-left-color: var(--mia-color);
+
+    &:hover {
+        box-shadow: inset 2px 0 0 0 var(--mia-color),
+                    inset 0 0 0 1px color-mix(in srgb, var(--mia-color) 40%, transparent),
+                    0 12px 24px rgba(0, 0, 0, 0.6),
+                    -8px 0 20px -10px color-mix(in srgb, var(--mia-color) 50%, transparent);
+
+        .kia-stamp {
+            filter: drop-shadow(0 0 12px color-mix(in srgb, var(--mia-color) 60%, transparent));
+        }
+    }
+
+    .kia-stamp {
+        color: var(--mia-color);
+    }
+
+    .hazard-stripe {
+        background: repeating-linear-gradient(
+            45deg,
+            var(--mia-color),
+            var(--mia-color) 10px,
+            color-mix(in srgb, var(--mia-color) 15%, #000) 10px,
+            color-mix(in srgb, var(--mia-color) 15%, #000) 20px
+        );
+    }
+
+    .marine-card-header {
+        background: linear-gradient(to bottom, color-mix(in srgb, var(--mia-color) 10%, transparent), transparent);
+
+        .dog-tag-wrapper {
+            background-color: color-mix(in srgb, var(--mia-color) 15%, transparent);
+            border-color: color-mix(in srgb, var(--mia-color) 40%, transparent);
+            color: var(--mia-color);
+        }
+    }
+
+    .fatal-row .record-value {
+        color: var(--mia-color);
+    }
+}
+
+.tag-campaign {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    border-radius: 2px;
+    background-color: color-mix(in srgb, var(--mat-sys-primary) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 40%, transparent);
+    color: var(--mat-sys-primary);
+
+    mat-icon {
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+    }
+}
+
 /* --- TAMPON K.I.A --- */
 .kia-stamp {
     position: absolute;

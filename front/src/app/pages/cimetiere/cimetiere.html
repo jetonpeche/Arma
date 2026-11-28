@@ -5,11 +5,11 @@
   </div>
 
   <div class="header-actions">
-      @if(droit.peutEcrire)
+      @if(droit.peutEcrire || droitGroupe()?.peutGererCimetiere)
       {
         <button mat-flat-button color="warn" class="btn-tactical" (click)="OuvrirModalAjouterModifierMort()">
           <mat-icon>add</mat-icon>
-          DÉCLARER UN K.I.A.
+          DÉCLARER UN K.I.A. / M.I.A.
         </button>
       }
   </div>
@@ -24,17 +24,40 @@
   </div>
 </div>
 
+<!-- FILTRES -->
+<div class="memorial-filters">
+  <mat-form-field class="filter-field">
+    <mat-label>Campagne</mat-label>
+    <mat-select [value]="idCampagneFiltre()" (selectionChange)="idCampagneFiltre.set($event.value)">
+      <mat-option [value]="null">Toutes les campagnes</mat-option>
+      @for (campagne of listeCampagne(); track campagne.id)
+      {
+        <mat-option [value]="campagne.id">{{ campagne.nom }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field class="filter-field">
+    <mat-label>Statut</mat-label>
+    <mat-select [value]="statutFiltre()" (selectionChange)="statutFiltre.set($event.value)">
+      <mat-option [value]="null">Tous (K.I.A / M.I.A)</mat-option>
+      <mat-option [value]="EStatutDisparition.KIA">K.I.A (Tué au combat)</mat-option>
+      <mat-option [value]="EStatutDisparition.MIA">M.I.A (Porté disparu)</mat-option>
+    </mat-select>
+  </mat-form-field>
+</div>
+
 <!-- MUR DES DOSSIERS TACTIQUES -->
 <div class="characters-grid">
-  @for (perso of liste(); track perso.nom) 
+  @for (perso of listeFiltree(); track perso.id) 
   {
-    <mat-card class="marine-kia-card">
+    <mat-card class="marine-kia-card" [class.mia-card]="perso.statut === EStatutDisparition.MIA">
       
       <!-- Ruban de signalisation tactique (Hazard Tape) -->
       <div class="hazard-stripe"></div>
       
-      <!-- Filigrane K.I.A brutal -->
-      <div class="kia-stamp">K.I.A</div>
+      <!-- Filigrane K.I.A / M.I.A brutal -->
+      <div class="kia-stamp">{{ perso.statut === EStatutDisparition.MIA ? 'M.I.A' : 'K.I.A' }}</div>
 
       <!-- EN-TÊTE DU RAPPORT -->
       <mat-card-header class="marine-card-header">
@@ -58,7 +81,7 @@
             <span class="record-value">{{ perso.dateNaissance }}</span>
           </div>
           <div class="record-row fatal-row">
-            <span class="record-label">TOMBÉ(E) AU COMBAT LE</span>
+            <span class="record-label">{{ perso.statut === EStatutDisparition.MIA ? 'PORTÉ(E) DISPARU(E) LE' : 'TOMBÉ(E) AU COMBAT LE' }}</span>
             <span class="record-value">{{ perso.dateMort }}</span>
           </div>
         </div>
@@ -71,13 +94,24 @@
           <span class="ops-text">DÉPLOIEMENTS EN ZONE HOSTILE</span>
         </div>
 
-        @if (perso.nomSpecialite) 
+        @if (perso.nomSpecialite || perso.nomCampagne) 
         {
           <div class="tags-container">
-            <span class="tag-specialist">
-              <mat-icon>psychology</mat-icon>
-              {{ perso.nomSpecialite }}
-            </span>
+            @if (perso.nomSpecialite)
+            {
+              <span class="tag-specialist">
+                <mat-icon>psychology</mat-icon>
+                {{ perso.nomSpecialite }}
+              </span>
+            }
+
+            @if (perso.nomCampagne)
+            {
+              <span class="tag-campaign">
+                <mat-icon>military_tech</mat-icon>
+                {{ perso.nomCampagne }}
+              </span>
+            }
           </div>
         }
 
@@ -94,7 +128,7 @@
       </mat-card-content>
 
       <!-- ACTIONS -->
-      @if(droit.peutEcrire)
+      @if(droit.peutEcrire || droitGroupe()?.peutGererCimetiere)
       {
         <mat-card-actions class="marine-card-actions">
 

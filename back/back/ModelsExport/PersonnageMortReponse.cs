@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using back.Enums;
 
 namespace back.ModelsExport;
 
@@ -12,6 +13,9 @@ public sealed class PersonnageMortReponse
     public required string? NomGrade { get; set; }
     public required string? NomSpecialite { get; set; }
     public required string? ElogeFunebre { get; set; }
+    public required int? IdCampagne { get; set; }
+    public required string? NomCampagne { get; set; }
+    public required EStatutDisparition Statut { get; set; }
 }
 
 [JsonSerializable(typeof(PersonnageMortReponse[]))]

@@ -6,6 +6,7 @@ namespace back.ModelsExport;
 public class VaisseauPossederReponse
 {
     public required int Id { get; set; }
+    public required int IdVaisseau { get; set; }
     public required int NombreBataillesSurvecue { get; set; }
     public required int NombreVaisseauDetruit { get; set; }
     public required string? NomCommandant { get; set; }
@@ -13,6 +14,10 @@ public class VaisseauPossederReponse
     public required string? NomVaisseauAlias { get; set; }
     public required string? Information { get; set; }
     public required bool EstEpave { get; set; }
+    public int? IdPlaneteReparation { get; set; }
+    public string? NomPlaneteReparation { get; set; }
+    public int? IdSystemeReparation { get; set; }
+    public string? NomSystemeReparation { get; set; }
     public required EquipageVaisseauPossederReponse Equipage { get; set; }
     public required ArmementVaisseauPossederReponse[] ListeArmement { get; set; }
     public required StockageVaisseauPossederReponse[] ListeStockage { get; set; }

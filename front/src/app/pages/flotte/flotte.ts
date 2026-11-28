@@ -17,10 +17,13 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { ModalExplicationVaisseau } from '@modals/modal-explication-vaisseau/modal-explication-vaisseau';
 import { DialogConfirmationService } from '@services/DialogConfirmationService';
+import { AuthentificationService } from '@services/AuthentificationService';
+import { EUrl } from '@enums/EUrl';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 @Component({
   selector: 'app-flotte',
-  imports: [FormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatCardModule, MatTabsModule, MatDividerModule, MatProgressBarModule, MatIconModule],
+  imports: [MatTooltipModule, FormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatCardModule, MatTabsModule, MatDividerModule, MatProgressBarModule, MatIconModule],
   templateUrl: './flotte.html',
   styleUrl: './flotte.scss',
 })
@@ -48,6 +51,9 @@ export class Flotte implements OnInit
 
     private vaisseauServ = inject(VaisseauService);
     private dialogConfirmationServ = inject(DialogConfirmationService);
+    private authServ = inject(AuthentificationService);
+    protected droit = this.authServ.RecupererDroit(EUrl.Vaisseau);
+    protected droitGroupe = this.authServ.droitGroupe;
     private dialog = inject(MatDialog);
     private readonly estMobile = window.innerWidth <= 800;
     private phrasesDernierMessage = [

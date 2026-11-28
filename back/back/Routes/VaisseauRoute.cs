@@ -64,6 +64,12 @@ public static class VaisseauRoute
                .ProducesBadRequest()
                .ProducesNoContent();
 
+          builder.MapPatch("modifier-reparation/{idVaisseauPosseder:int}", ModifierReparationAsync)
+               .WithDescription("Assigner ou retirer une planète de réparation pour un vaisseau")
+               .ProducesBadRequest()
+               .ProducesNotFound()
+               .ProducesNoContent();
+
           builder.MapDelete("detruit/{idVaisseauPosseder:int}", DetruitAsync)
                .WithDescription("Supprimer un vaisseau considéré détruit")
                .ProducesNotFound()
@@ -199,6 +205,8 @@ public static class VaisseauRoute
                .Include(v => v.Vaisseau.ListeAeronef.Select(y => y.Aeronef))
                .Include(x => x.ListeStockage)
                .Include(x => x.ListeStockage.Select(y => y.Stockage))
+               .Include(x => x.PlaneteReparation)
+               .Include(x => x.PlaneteReparation!.Systeme)
                .Query()
                .ToList()
                .ConvertAll(x =>
@@ -225,8 +233,13 @@ public static class VaisseauRoute
                     return new VaisseauPossederReponse
                     {
                          Id = x.Id,
+                         IdVaisseau = x.Vaisseau.Id,
                          Information = x.Information,
                          EstEpave = x.EstEpave,
+                         IdPlaneteReparation = x.PlaneteReparation?.Id,
+                         NomPlaneteReparation = x.PlaneteReparation?.Nom,
+                         IdSystemeReparation = x.PlaneteReparation?.Systeme?.Id,
+                         NomSystemeReparation = x.PlaneteReparation?.Systeme?.Nom,
                          NombreBataillesSurvecue = x.NombreBataillesSurvecue,
                          NombreVaisseauDetruit = x.NombreVaisseauDetruit,
                          NomVaisseauAlias = x.NomVaisseau,
@@ -1196,21 +1209,81 @@ public static class VaisseauRoute
 
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
-          var information = _requete.Information?.XSS();
+          var vaisseauPosseder = db.GetCollection<VaisseauPosseder>()
+               .Include(x => x.Vaisseau)
+               .FindById(_idVaisseauPosseder);
 
-          var nb = db.GetCollection<VaisseauPosseder>().UpdateMany(_ => new VaisseauPosseder
+          if (vaisseauPosseder is null)
+               return Results.NotFound("Le vaisseau n'existe pas");
+
+          PlaneteOrigine? planeteReparation = null;
+          if (_requete.IdPlaneteReparation is > 0)
           {
-               NomCommandant = string.IsNullOrWhiteSpace(_requete.NomCommandant) ? null : _requete.NomCommandant,
-               NomVaisseau = string.IsNullOrWhiteSpace(_requete.NomVaisseauAlias) ? null : _requete.NomVaisseauAlias,
-               Information = information,
-               Equipage = new()
-               {
-                    NbPlaceMarines = _requete.NbPlaceMarines,
-                    NbPlacePassager = _requete.NbPlacePassager
-               }
-          }, x => x.Id == _idVaisseauPosseder);
+               planeteReparation = db.GetCollection<PlaneteOrigine>().FindById(_requete.IdPlaneteReparation.Value);
+               if (planeteReparation is null)
+                    return Results.NotFound("La planète n'existe pas");
 
-          return nb is 0 ? Results.NotFound("Le vaisseau n'existe pas") : Results.NoContent();
+               if (!planeteReparation.PeutReparerVaisseau)
+                    return Results.BadRequest("Cette planète ne peut pas réparer de vaisseaux");
+
+               if (planeteReparation.ListeIdVaisseauReparable.Count > 0 && !planeteReparation.ListeIdVaisseauReparable.Contains(vaisseauPosseder.Vaisseau.Id))
+                    return Results.BadRequest("Cette planète ne peut pas réparer ce modèle de vaisseau");
+          }
+
+          vaisseauPosseder.NomCommandant = string.IsNullOrWhiteSpace(_requete.NomCommandant) ? null : _requete.NomCommandant;
+          vaisseauPosseder.NomVaisseau = string.IsNullOrWhiteSpace(_requete.NomVaisseauAlias) ? null : _requete.NomVaisseauAlias;
+          vaisseauPosseder.Information = _requete.Information?.XSS();
+          vaisseauPosseder.Equipage = new()
+          {
+               NbPlaceMarines = _requete.NbPlaceMarines,
+               NbPlacePassager = _requete.NbPlacePassager
+          };
+          vaisseauPosseder.PlaneteReparation = planeteReparation is not null ? new PlaneteOrigine { Id = planeteReparation.Id } : null;
+
+          db.GetCollection<VaisseauPosseder>().Update(vaisseauPosseder);
+
+          return Results.NoContent();
+    }
+
+    static async Task<IResult> ModifierReparationAsync(
+          [FromRoute(Name = "idVaisseauPosseder")] int _idVaisseauPosseder,
+          [FromQuery(Name = "idPlanete")] int? _idPlanete
+    )
+    {
+          if (_idVaisseauPosseder <= 0)
+               return Results.NotFound("Le vaisseau n'existe pas");
+
+          using var db = new LiteDatabase(Constant.BDD_NOM);
+
+          var vaisseauPosseder = db.GetCollection<VaisseauPosseder>()
+               .Include(x => x.Vaisseau)
+               .FindById(_idVaisseauPosseder);
+
+          if (vaisseauPosseder is null)
+               return Results.NotFound("Le vaisseau n'existe pas");
+
+          if (_idPlanete is null or <= 0)
+          {
+               vaisseauPosseder.PlaneteReparation = null;
+               db.GetCollection<VaisseauPosseder>().Update(vaisseauPosseder);
+               return Results.NoContent();
+          }
+
+          var planete = db.GetCollection<PlaneteOrigine>().FindById(_idPlanete.Value);
+
+          if (planete is null)
+               return Results.NotFound("La planète n'existe pas");
+
+          if (!planete.PeutReparerVaisseau)
+               return Results.BadRequest("Cette planète ne peut pas réparer de vaisseaux");
+
+          if (planete.ListeIdVaisseauReparable.Count > 0 && !planete.ListeIdVaisseauReparable.Contains(vaisseauPosseder.Vaisseau.Id))
+               return Results.BadRequest("Cette planète ne peut pas réparer ce modèle de vaisseau");
+
+          vaisseauPosseder.PlaneteReparation = new PlaneteOrigine { Id = planete.Id };
+          db.GetCollection<VaisseauPosseder>().Update(vaisseauPosseder);
+
+          return Results.NoContent();
     }
 
     static async Task<IResult> SupprimerAsync(

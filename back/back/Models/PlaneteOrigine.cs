@@ -1,4 +1,4 @@
-﻿using LiteDB;
+using LiteDB;
 
 namespace back.Models;
 
@@ -32,6 +32,8 @@ public sealed class PlaneteOrigine
 
      public int Densite { get; set; }
     public bool EstPlaneteOrigine { get; set; }
+    public bool PeutReparerVaisseau { get; set; }
+    public List<int> ListeIdVaisseauReparable { get; set; } = [];
 
     public decimal PositionX { get; set; }
     public decimal PositionY { get; set; }

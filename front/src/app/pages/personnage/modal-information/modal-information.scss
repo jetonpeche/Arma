@@ -386,3 +386,25 @@
         }
     }
 }
+
+.terminal-edit-btn {
+    margin-left: auto;
+}
+
+.terminal-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    background: rgba(0, 0, 0, 0.4);
+    color: inherit;
+    border: 1px solid currentColor;
+    padding: 8px;
+    font-family: inherit;
+    resize: vertical;
+}
+
+.terminal-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 8px;
+}

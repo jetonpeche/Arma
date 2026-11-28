@@ -27,15 +27,18 @@
                 </div>
 
                 <!-- Actions de Commandement -->
-                @if (droit().peutEcrire || droit().peutSupprimer)
+                @if (droit().peutEcrire || droit().peutSupprimer || droitGroupe()?.peutAttribuerMedaille)
                 {
                     <div class="vault-actions">
-                        @if(droit().peutEcrire)
+                        @if(droit().peutEcrire || droitGroupe()?.peutAttribuerMedaille)
                         {
                             <button matIconButton matTooltip="Attribuer au personnel" (click)="OuvrirModalAttribuerMedaille(element)">
                                 <mat-icon>add_box</mat-icon>
                             </button>
+                        }
 
+                        @if(droit().peutEcrire)
+                        {
                             <button matIconButton matTooltip="Modifier la médaille" (click)="OnClick(element)">
                                 <mat-icon>edit_square</mat-icon>
                             </button>

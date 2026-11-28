@@ -11,7 +11,19 @@
 
         <mat-divider></mat-divider>
 
-        <!-- SECTION 2 : AUTORISATIONS GLOBALES -->
+        <!-- SECTION 2 : DROITS PERSONNELS -->
+        <div class="section-title">
+            <h3>>> Droits Personnels (son propre personnage)</h3>
+        </div>
+
+        <div class="global-rights-grid">
+            <mat-checkbox formControlName="peutModifierSaPhoto">Modifier sa photo d'identité</mat-checkbox>
+            <mat-checkbox formControlName="peutModifierSonEtatService">Modifier son état de service</mat-checkbox>
+        </div>
+
+        <mat-divider></mat-divider>
+
+        <!-- SECTION 3 : AUTORISATIONS GLOBALES -->
         <div class="section-title">
             <h3>>> Autorisations Globales</h3>
         </div>
@@ -21,6 +33,13 @@
             <mat-checkbox formControlName="peutAcheterVaisseau">Achat Vaisseau</mat-checkbox>
             <mat-checkbox formControlName="peutAcheterLogistiqueMateriel">Achat Logistique</mat-checkbox>
             <mat-checkbox formControlName="peutProposerLogistiqueMateriel">Proposition Logistique</mat-checkbox>
+            <mat-checkbox formControlName="peutModifierPointBoutique">Attribuer points boutique</mat-checkbox>
+            <mat-checkbox formControlName="peutAttribuerMedaille">Attribuer / retirer médailles</mat-checkbox>
+            <mat-checkbox formControlName="peutGererCimetiere">Gérer le cimetière (KIA/MIA)</mat-checkbox>
+            <mat-checkbox formControlName="peutVerrouillerCampagne">Verrouiller / déverrouiller campagnes</mat-checkbox>
+            <mat-checkbox formControlName="peutEditerCarte">Éditer la carte galactique</mat-checkbox>
+            <mat-checkbox formControlName="peutGererFlotte">Gérer la flotte tactique</mat-checkbox>
+            <mat-checkbox formControlName="peutReinitialiserBoutique">Réinitialiser boutique / objets joueurs</mat-checkbox>
         </div>
 
         <mat-divider></mat-divider>

@@ -42,6 +42,7 @@ export class GestionBoutiquePage implements OnInit, AfterViewInit
     private dialog = inject(MatDialog);
     private dialogConfirmationServ = inject(DialogConfirmationService);
     private authServ = inject(AuthentificationService);
+    protected droitGroupe = this.authServ.droitGroupe;
     private readonly estMobile = window.innerWidth <= 800;
 
     ngOnInit(): void 
@@ -123,6 +124,37 @@ export class GestionBoutiquePage implements OnInit, AfterViewInit
                 if(retour === true)
                     this.Lister();
             }
+        });
+    }
+
+    protected OuvrirModalConfirmationVider(): void
+    {
+        this.dialogConfirmationServ.Ouvrir(
+            "Vider la boutique",
+            "Confirmez-vous la suppression de TOUS les objets de la boutique et de l'inventaire de tous les joueurs ?"
+        ).subscribe({
+            next: (retour) =>
+            {
+                if (retour)
+                    this.SupprimerTout();
+            }
+        });
+    }
+
+    private SupprimerTout(): void
+    {
+        this.btnClick.set(true);
+        this.boutiqueServ.SupprimerTout().subscribe({
+            next: () =>
+            {
+                this.btnClick.set(false);
+                this.dataSource.update(x => {
+                    x.data = [];
+                    return x;
+                });
+                this.snackBarServ.Ok("La boutique et les inventaires des joueurs ont été vidés");
+            },
+            error: () => this.btnClick.set(false)
         });
     }
 

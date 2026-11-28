@@ -9,6 +9,8 @@ import { GridContainer, GridElement } from "@jetonpeche/angular-responsive";
 import { EAppartenancePlanete, EStatusPlanete, ETypePlanete } from '@enums/EStatusPlanete';
 import { MatSelectModule } from '@angular/material/select';
 import {MatCheckboxModule} from '@angular/material/checkbox';
+import { VaisseauService } from '@services/VaisseauService';
+import { VaisseauLeger } from '@models/Vaisseau';
 
 @Component({
     selector: 'app-ajouter-modifier-planete-origine',
@@ -20,6 +22,7 @@ export class AjouterModifierPlaneteOrigine implements OnInit
     protected form: FormGroup;
     protected labelBtn = signal<string>("Ajouter");
     protected btnClick = signal<boolean>(false);
+    protected listeVaisseau = signal<VaisseauLeger[]>([]);
     protected listeType = [
         { valeur: ETypePlanete.Asteroide, nom: "Asteroide" },
         { valeur: ETypePlanete.Halo, nom: "Halo" },
@@ -64,6 +67,7 @@ export class AjouterModifierPlaneteOrigine implements OnInit
 
     private matDialogData: PlaneteOrigine = inject(MAT_DIALOG_DATA);
     private planeteServ = inject(PlaneteService);
+    private vaisseauServ = inject(VaisseauService);
     private snackBarServ = inject(SnackBarService);
     private dialogRef = inject(MatDialogRef<AjouterModifierPlaneteOrigine>);
 
@@ -71,6 +75,10 @@ export class AjouterModifierPlaneteOrigine implements OnInit
     {
         if(this.matDialogData?.id)
             this.labelBtn.set("Modifier");
+
+        this.vaisseauServ.ListerLeger().subscribe({
+            next: (retour) => this.listeVaisseau.set(retour)
+        });
 
         this.form = new FormGroup({
             nom: new FormControl(this.matDialogData?.nom ?? null, [Validators.maxLength(70)]),
@@ -80,6 +88,8 @@ export class AjouterModifierPlaneteOrigine implements OnInit
             type: new FormControl(this.matDialogData?.type ?? ETypePlanete.Planete, [Validators.required]),
             densite: new FormControl(this.matDialogData?.densite ?? 1, [Validators.required]),
             estPlaneteOrigine: new FormControl(this.matDialogData?.estPlaneteOrigine ?? false),
+            peutReparerVaisseau: new FormControl(this.matDialogData?.peutReparerVaisseau ?? false),
+            listeIdVaisseauReparable: new FormControl<number[]>(this.matDialogData?.listeIdVaisseauReparable ?? []),
 
             idSysteme: new FormControl(this.matDialogData.idSysteme),
             positionX: new FormControl(this.matDialogData.positionX),
@@ -114,6 +124,8 @@ export class AjouterModifierPlaneteOrigine implements OnInit
                         type: FORM.type,
                         densite: FORM.densite,
                         estPlaneteOrigine: FORM.estPlaneteOrigine,
+                        peutReparerVaisseau: FORM.peutReparerVaisseau,
+                        listeIdVaisseauReparable: FORM.peutReparerVaisseau ? (FORM.listeIdVaisseauReparable ?? []) : [],
                         positionX: FORM.positionX,
                         positionY: FORM.positionY
                     } as PlaneteOrigine);
@@ -139,6 +151,8 @@ export class AjouterModifierPlaneteOrigine implements OnInit
                         type: FORM.type,
                         densite: FORM.densite,
                         estPlaneteOrigine: FORM.estPlaneteOrigine,
+                        peutReparerVaisseau: FORM.peutReparerVaisseau,
+                        listeIdVaisseauReparable: FORM.peutReparerVaisseau ? (FORM.listeIdVaisseauReparable ?? []) : [],
                         positionX: FORM.positionX,
                         positionY: FORM.positionY
                     } as PlaneteOrigine);

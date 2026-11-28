@@ -7,6 +7,15 @@ export type DroitGroupe =
     peutProposerLogistiqueMateriel: boolean,
     peutAcheterLogistiqueMateriel: boolean,
     peutAcheterVaisseau: boolean,
+    peutModifierSaPhoto: boolean,
+    peutModifierSonEtatService: boolean,
+    peutModifierPointBoutique: boolean,
+    peutAttribuerMedaille: boolean,
+    peutGererCimetiere: boolean,
+    peutVerrouillerCampagne: boolean,
+    peutEditerCarte: boolean,
+    peutGererFlotte: boolean,
+    peutReinitialiserBoutique: boolean,
     listeDroit: Droit[]
 }
 

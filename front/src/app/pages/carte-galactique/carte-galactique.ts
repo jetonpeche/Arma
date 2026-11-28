@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, HostListener, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { EUrl } from '@enums/EUrl';
 import { Droit } from '@models/DroitGroupe';
 import { PlaneteConnecter, PlaneteOrigine, PlaneteOrigineRequete } from '@models/PlaneteOrigine';
@@ -11,7 +11,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { UpperCasePipe } from '@angular/common';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SnackBarService } from '@services/SnackBarService';
-import { CdkDragEnd, CdkDragStart, DragDropModule } from '@angular/cdk/drag-drop';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { EStatusPlanete, ETypePlanete, EAppartenancePlanete } from '@enums/EStatusPlanete';
 import { MatDialog } from '@angular/material/dialog';
@@ -28,12 +27,17 @@ import { SecteurService } from '@services/SecteurService';
 import { Secteur, SecteurSynchroniser } from '@models/Secteur';
 import { AjouterModifierSecteur } from '@modals/ajouter-modifier-secteur/ajouter-modifier-secteur';
 import { MatSelectModule } from '@angular/material/select';
+import { CarteGalactiquePixi, MacroSystemeExtra, MicroPlaneteExtra, RouteVisuelle, SecteurCentreVisuel } from './carte-galactique-pixi';
+import { VaisseauService } from '@services/VaisseauService';
+import { HistoriqueCampagneService } from '@services/HistoriqueCampagneService';
+import { VaisseauPosseder } from '@models/VaisseauPosseder';
+import { Router } from '@angular/router';
 
 type OutilEdition = 'main' | 'pinceau' | 'gomme' | 'orbite' | 'orbite-ronde' | 'orbite-decalage' | 'ceinture' | 'ceinture-ronde' | 'densite' | 'amas';
 
 @Component({
   selector: 'app-carte-galactique',
-  imports: [MatSelectModule, FormsModule, MatFormFieldModule, MatInputModule, MatAutocompleteModule, MatMenuModule, DragDropModule, MatTooltipModule, MatIconModule, MatButtonModule, UpperCasePipe],
+  imports: [MatSelectModule, FormsModule, MatFormFieldModule, MatInputModule, MatAutocompleteModule, MatMenuModule, MatTooltipModule, MatIconModule, MatButtonModule, UpperCasePipe],
   templateUrl: './carte-galactique.html',
   styleUrl: './carte-galactique.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -46,6 +50,7 @@ export class CarteGalactique implements OnInit, OnDestroy
     protected listeSystemeConnexion = signal<SystemeConnecter[]>([]);
     protected listePlaneteConnexion = signal<PlaneteConnecter[]>([]);
     protected droit: Droit;
+    protected droitGroupe = inject(AuthentificationService).droitGroupe;
     protected afficherLegende = signal<boolean>(false);
 
     // --- MOTEUR PAN & ZOOM ---
@@ -55,6 +60,20 @@ export class CarteGalactique implements OnInit, OnDestroy
     protected isDragging = signal<boolean>(false);
 
     protected viewport = viewChild.required<ElementRef>('viewport');
+    protected pixiContainer = viewChild.required<ElementRef<HTMLElement>>('pixiContainer');
+    protected minimapCanvas = viewChild<ElementRef<HTMLCanvasElement>>('minimapCanvas');
+    private pixiEngine: CarteGalactiquePixi | null = null;
+    private pixiPret = signal<boolean>(false);
+
+    protected listeVaisseauEnReparation = signal<VaisseauPosseder[]>([]);
+    protected resumeRapportsPlanete = signal<Map<number, number>>(new Map());
+    protected filtreFaction = signal<EAppartenancePlanete | null>(null);
+    protected filtreStatut = signal<EStatusPlanete | null>(null);
+    protected modeItineraire = signal<boolean>(false);
+    protected itineraireDepartId = signal<number | null>(null);
+    protected itineraireResultat = signal<{ sauts: number; distanceTotale: number; routes: RouteVisuelle[] } | null>(null);
+    protected estPleinEcran = signal<boolean>(false);
+    protected readonly eAppartenancePlanete = EAppartenancePlanete;
     protected rechercheSysteme = signal<string>("");
     protected rechercheAstre = signal<string>("");
     protected indexOrbiteEdition = signal<number | null>(null);
@@ -105,6 +124,8 @@ export class CarteGalactique implements OnInit, OnDestroy
     
     private startDragX = 0;
     private startDragY = 0;
+    private pinchStartDist: number | null = null;
+    private pinchStartScale = 1;
     private readonly TAILLE_CASE = 100;
     private readonly estMobile = window.innerWidth <= 800;
     private cacheRoches = new Map<string, any[]>();
@@ -112,6 +133,9 @@ export class CarteGalactique implements OnInit, OnDestroy
     private planeteServ = inject(PlaneteService);
     private systemeServ = inject(SystemeService);
     private secteurServ = inject(SecteurService);
+    private vaisseauServ = inject(VaisseauService);
+    private histoCampagneServ = inject(HistoriqueCampagneService);
+    private router = inject(Router);
     private authServ = inject(AuthentificationService);
     private snackBarServ = inject(SnackBarService);
     private dialogConfirmationServ = inject(DialogConfirmationService);
@@ -152,6 +176,51 @@ export class CarteGalactique implements OnInit, OnDestroy
         return cellules;
     });
 
+    constructor()
+    {
+        effect(() =>
+        {
+            if (!this.pixiPret() || !this.pixiEngine)
+                return;
+
+            const sysActif = this.systemeActif();
+            const cellules = this.cellulesPeintes();
+            const secteurs = this.listeSecteur();
+
+            if (!sysActif)
+            {
+                const centres = this.CalculerCentresSecteurs(cellules, secteurs);
+                const macroExtras = this.ConstruireMacroExtras();
+                this.pixiEngine.mettreAJourSecteurs(
+                    cellules.map(c => ({
+                        cle: c.cle,
+                        x: c.x,
+                        y: c.y,
+                        couleur: secteurs.find(s => s.id == c.idSecteur)?.couleurHexa || 'transparent'
+                    })),
+                    centres
+                );
+                this.pixiEngine.mettreAJourRoutes(this.routesSystemes(), false);
+                this.pixiEngine.mettreAJourVueMacro(this.listeSysteme(), this.systemeSelectionneRoute()?.id ?? null, macroExtras);
+            }
+            else
+            {
+                const microExtras = this.ConstruireMicroExtras();
+                this.pixiEngine.mettreAJourSecteurs([], []);
+                this.pixiEngine.mettreAJourRoutes(this.routesPlanetes(), true);
+                this.pixiEngine.mettreAJourVueMicro(
+                    this.listePlanete(),
+                    this.planeteSelectionneRoute()?.id ?? null,
+                    this.astreSelectionneDetails()?.id ?? null,
+                    microExtras
+                );
+            }
+
+            this.pixiEngine.mettreAJourCheminSurligne(this.itineraireResultat()?.routes ?? []);
+            this.DessinerMinimap();
+        });
+    }
+
     ngOnInit(): void 
     {
         this.droit = this.authServ.RecupererDroit(EUrl.PlaneteOrigine);
@@ -159,12 +228,58 @@ export class CarteGalactique implements OnInit, OnDestroy
         this.ListerSysteme();
         this.ListerSecteur();
         this.ListerPlaneteConnexion();
+        this.vaisseauServ.ListerPosseder().subscribe({
+            next: (retour) => this.listeVaisseauEnReparation.set(retour.filter(v => v.idPlaneteReparation !== null))
+        });
+        this.histoCampagneServ.ListerResumePlanete().subscribe({
+            next: (retour) =>
+            {
+                const map = new Map<number, number>();
+                for (const item of retour)
+                    map.set(item.idPlanete, item.nbRapport);
+                this.resumeRapportsPlanete.set(map);
+            }
+        });
+        this.InitialiserPixi();
     }
 
     ngOnDestroy(): void 
     {
         if (this.boucleAnimation)
             cancelAnimationFrame(this.boucleAnimation);
+
+        this.pixiEngine?.destroy();
+    }
+
+    private async InitialiserPixi(): Promise<void>
+    {
+        this.pixiEngine = new CarteGalactiquePixi(this.pixiContainer().nativeElement, {
+            onCameraChange: (panX, panY, echelle) =>
+            {
+                this.panX.set(panX);
+                this.panY.set(panY);
+                this.echelle.set(echelle);
+                this.DessinerMinimap();
+            },
+            onClicSysteme: (systeme) => this.GererClicSysteme(systeme),
+            onClicPlanete: (planete) => this.GererClicPlanete(planete),
+            onDeplacerAstre: (astre, typeAstre, newX, newY) => this.DeplacerAstrePixi(astre, typeAstre, newX, newY),
+            onDebutEditionOrbite: (planete) => this.DemarrerEditionOrbite(planete),
+            onClicOrbite: (event, planete, index) => this.InteragirAvecOrbite(event, planete, index),
+            onClicVide: () => {},
+            onContextMenu: () => {},
+            peutDragAstre: () => this.modeEdition() && this.outilActif() === 'main',
+            estEnEditionOrbite: () => this.planeteEditionOrbite() !== null,
+            estOutilOrbite: () => ["orbite", "orbite-ronde", "orbite-decalage", "ceinture", "ceinture-ronde"].includes(this.outilActif()),
+            estModeEdition: () => this.modeEdition(),
+            getCouleurAppartenance: (appartenance) => this.ObtenirCouleurAppartenance(appartenance),
+            genererRochesCluster: (id, densite) => this.GenererRochesCluster(id, densite),
+            genererRocheCeinture: (ox, oy, densite) => this.GenererRocheCeinture(ox, oy, densite)
+        });
+
+        await this.pixiEngine.init();
+        this.pixiEngine.setCamera(this.panX(), this.panY(), this.echelle(), false);
+        this.pixiPret.set(true);
     }
     
     // Zoom à la molette
@@ -178,8 +293,8 @@ export class CarteGalactique implements OnInit, OnDestroy
             event.preventDefault();
             
             const oldScale = this.echelle();
-            const delta = event.deltaY > 0 ? -0.1 : 0.1;
-            const newScale = Math.min(Math.max(0.4, oldScale + delta), 3);
+            const factor = event.deltaY > 0 ? 0.88 : 1.12;
+            const newScale = Math.min(Math.max(0.15, oldScale * factor), 3);
 
             // Si l'échelle n'a pas changé (on est au zoom minimum ou maximum), on ne fait rien
             if (oldScale == newScale) 
@@ -198,6 +313,7 @@ export class CarteGalactique implements OnInit, OnDestroy
             this.echelle.set(newScale);
             this.panX.set(newPanX);
             this.panY.set(newPanY);
+            this.pixiEngine?.setCamera(newPanX, newPanY, newScale, false);
         }
     }
 
@@ -247,8 +363,11 @@ export class CarteGalactique implements OnInit, OnDestroy
         const systemePixelsY = (systeme.positionY - 1) * this.TAILLE_CASE + (this.TAILLE_CASE / 2);
 
         // 5. Compensation : on décale la carte pour que le système tombe pile au centre
-        this.panX.set(ecranCentreX - (systemePixelsX * cibleEchelle));
-        this.panY.set(ecranCentreY - (systemePixelsY * cibleEchelle));
+        const targetPanX = ecranCentreX - (systemePixelsX * cibleEchelle);
+        const targetPanY = ecranCentreY - (systemePixelsY * cibleEchelle);
+        this.panX.set(targetPanX);
+        this.panY.set(targetPanY);
+        this.pixiEngine?.setCamera(targetPanX, targetPanY, cibleEchelle, true);
 
         // 6. Nettoyage de la barre de recherche
         this.rechercheSysteme.set("");
@@ -272,37 +391,29 @@ export class CarteGalactique implements OnInit, OnDestroy
         const astrePixelsY = (astre.positionY - 1) * this.TAILLE_CASE + (this.TAILLE_CASE / 2);
 
         // 4. Déplacement de la caméra
-        this.panX.set(ecranCentreX - (astrePixelsX * cibleEchelle));
-        this.panY.set(ecranCentreY - (astrePixelsY * cibleEchelle));
+        const targetPanX = ecranCentreX - (astrePixelsX * cibleEchelle);
+        const targetPanY = ecranCentreY - (astrePixelsY * cibleEchelle);
+        this.panX.set(targetPanX);
+        this.panY.set(targetPanY);
+        this.pixiEngine?.setCamera(targetPanX, targetPanY, cibleEchelle, true);
 
         this.rechercheAstre.set("");
     }
 
-    protected DeplacerAstre(event: CdkDragEnd, astre: any, typeAstre: 'systeme' | 'planete'): void 
+    protected DeplacerAstrePixi(astre: any, typeAstre: 'systeme' | 'planete', newX: number, newY: number): void 
     {
-        const casesX = Math.round((event.distance.x / this.echelle()) / this.TAILLE_CASE);
-        const casesY = Math.round((event.distance.y / this.echelle()) / this.TAILLE_CASE);
-
-        if (casesX == 0 && casesY == 0)
-            return event.source._dragRef.reset();
-
-        const newX = Math.max(1, astre.positionX + casesX); 
-        const newY = Math.max(1, astre.positionY + casesY);
-
-        // 1. Détection des collisions selon la vue
         let collision = null;
         if (typeAstre === 'systeme') {
             collision = this.listeSysteme().find(s => s.id !== astre.id && s.positionX === newX && s.positionY === newY);
         } else {
-            collision = this.listePlanete().find(p => (typeAstre !== 'planete' || p.id !== astre.id) && p.positionX === newX && p.positionY === newY);
+            collision = this.listePlanete().find(p => p.id !== astre.id && p.positionX === newX && p.positionY === newY);
         }
 
         if (collision) {
             this.snackBarServ.Erreur(`Alerte de collision : Secteur occupé.`);
-            return event.source._dragRef.reset();
+            return;
         }
 
-        // 2. Routage vers le bon service API
         const service = typeAstre === 'systeme' ? this.systemeServ : this.planeteServ;
         const listeSignal = typeAstre === 'systeme' ? this.listeSysteme : this.listePlanete;
 
@@ -313,19 +424,43 @@ export class CarteGalactique implements OnInit, OnDestroy
                     if (cible) { cible.positionX = newX; cible.positionY = newY; }
                     return [...liste];
                 });
-                event.source._dragRef.reset();
                 this.CalculerOmbresStellaires();
             }
         });
     }
 
-    protected onDragStarted(event: CdkDragStart): void 
+    private DemarrerEditionOrbite(planete: PlaneteOrigine): void
     {
-        // Force l'arrêt du déplacement de la carte dès qu'un astre est attrapé
-        this.isDragging.set(false);
+        if (!this.modeEdition() || !this.systemeActif())
+            return;
 
-        if (event.event)
-            event.event.stopPropagation();
+        this.planeteEditionOrbite.set(planete);
+        if (!planete.listeOrbite)
+            planete.listeOrbite = [];
+
+        if (["orbite", "orbite-ronde", "ceinture", "ceinture-ronde"].includes(this.outilActif()))
+        {
+            const EST_CEINTURE = this.outilActif() == "ceinture" || this.outilActif() == "ceinture-ronde";
+
+            planete.listeOrbite.push({
+                orbiteX: 0,
+                orbiteY: 0,
+                orbiteAngle: 0,
+                orbiteDecalageX: 0,
+                orbiteDecalageY: 0,
+                estCeintureAsteroide: EST_CEINTURE,
+                densite: this.densitePinceau()
+            });
+
+            this.indexOrbiteEdition.set(planete.listeOrbite.length - 1);
+        }
+        else if (this.outilActif() === 'orbite-decalage')
+        {
+            if (planete.listeOrbite.length > 0)
+                this.indexOrbiteEdition.set(planete.listeOrbite.length - 1);
+            else
+                this.planeteEditionOrbite.set(null);
+        }
     }
 
     protected onMouseDown(event: MouseEvent | TouchEvent): void 
@@ -333,80 +468,27 @@ export class CarteGalactique implements OnInit, OnDestroy
         if (event instanceof MouseEvent && event.button !== 0) 
             return;
 
-        const targetElement = event.target as HTMLElement;
-
-        if (targetElement.closest('.orbit-path')) 
+        if (typeof TouchEvent !== 'undefined' && event instanceof TouchEvent && event.touches.length === 2)
         {
+            this.isDragging.set(false);
+            const t1 = event.touches[0];
+            const t2 = event.touches[1];
+            this.pinchStartDist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+            this.pinchStartScale = this.echelle();
             return;
         }
-        
-        if (targetElement.closest('.grid-node')) 
-        {
-            if (this.modeEdition() && this.systemeActif()) 
-            {
-                const gridElement = this.viewport().nativeElement.querySelector('.tactical-grid');
-                const rect = gridElement.getBoundingClientRect();
-                const clientX = event instanceof MouseEvent ? event.clientX : event.touches[0].clientX;
-                const clientY = event instanceof MouseEvent ? event.clientY : event.touches[0].clientY;
 
-                const caseX = Math.floor(((clientX - rect.left) / this.echelle()) / this.TAILLE_CASE) + 1;
-                const caseY = Math.floor(((clientY - rect.top) / this.echelle()) / this.TAILLE_CASE) + 1;
+        if (this.pixiEngine?.estEnDragNoeud() || this.planeteEditionOrbite() !== null)
+            return;
 
-                const planete = this.listePlanete().find(p => p.positionX === caseX && p.positionY === caseY);
-                
-                if (planete) 
-                {
-                    // GESTION DU DESSIN D'ORBITE
-                    if (["orbite", "orbite-ronde", "orbite-decalage", "ceinture", "ceinture-ronde"].includes(this.outilActif())) 
-                    {
-                        this.planeteEditionOrbite.set(planete);
-                        if (!planete.listeOrbite) 
-                            planete.listeOrbite = [];
-
-                        if (["orbite", "orbite-ronde", "ceinture", "ceinture-ronde"].includes(this.outilActif())) 
-                        {
-                            const EST_CEINTURE = this.outilActif() == "ceinture" || this.outilActif() == "ceinture-ronde";
-
-                            planete.listeOrbite.push({ 
-                                orbiteX: 0, 
-                                orbiteY: 0, 
-                                orbiteAngle: 0, 
-                                orbiteDecalageX: 0, 
-                                orbiteDecalageY: 0, 
-                                estCeintureAsteroide: EST_CEINTURE, 
-                                densite: this.densitePinceau()
-                            });
-
-                            this.indexOrbiteEdition.set(planete.listeOrbite.length - 1);
-                        } 
-                        else if (this.outilActif() === 'orbite-decalage') 
-                        {
-                            // On décale la DERNIÈRE orbite tracée
-                            if (planete.listeOrbite.length > 0)
-                                this.indexOrbiteEdition.set(planete.listeOrbite.length - 1);
-
-                            else
-                                this.planeteEditionOrbite.set(null);
-                        }
-                    }
-                }
-            }
-
-            return; 
-        }
-        
         this.astreSelectionneDetails.set(null);
         const estClicDroit = event instanceof MouseEvent && event.button === 2;
 
         if (this.modeEdition() && this.systemeActif() && this.outilActif() === 'amas' && !estClicDroit) 
         {
-            const gridElement = this.viewport().nativeElement.querySelector('.tactical-grid');
-            const rect = gridElement.getBoundingClientRect();
             const clientX = event instanceof MouseEvent ? event.clientX : event.touches[0].clientX;
             const clientY = event instanceof MouseEvent ? event.clientY : event.touches[0].clientY;
-
-            const caseX = Math.floor(((clientX - rect.left) / this.echelle()) / this.TAILLE_CASE) + 1;
-            const caseY = Math.floor(((clientY - rect.top) / this.echelle()) / this.TAILLE_CASE) + 1;
+            const { caseX, caseY } = this.pixiEngine!.screenToGrid(clientX, clientY);
 
             if (caseX >= 1 && caseX <= 100 && caseY >= 1 && caseY <= 100) 
             {
@@ -426,7 +508,9 @@ export class CarteGalactique implements OnInit, OnDestroy
                         appartenance: EAppartenancePlanete.Neutre,
                         densite: this.densitePinceau(),
                         description: null,
-                        estPlaneteOrigine: false
+                        estPlaneteOrigine: false,
+                        peutReparerVaisseau: false,
+                        listeIdVaisseauReparable: []
                     };
 
                     this.planeteServ.Ajouter(nouvelAmas).subscribe({
@@ -444,6 +528,8 @@ export class CarteGalactique implements OnInit, OnDestroy
                                 densite: this.densitePinceau(),
                                 description: null,
                                 estPlaneteOrigine: false,
+                                peutReparerVaisseau: false,
+                                listeIdVaisseauReparable: [],
                                 id: retour,
                                 listeOrbite: [],
                                 nomFichier: null
@@ -531,6 +617,11 @@ export class CarteGalactique implements OnInit, OnDestroy
     {
         if (!this.modeEdition()) 
         {
+            if (this.modeItineraire())
+            {
+                this.GererSelectionItineraire(systeme.id, false);
+                return;
+            }
             this.systemeActif.set(systeme);
             this.ListerPlaneteSysteme(systeme.id);
             return;
@@ -616,6 +707,11 @@ export class CarteGalactique implements OnInit, OnDestroy
     {
         if (!this.modeEdition()) 
         {
+            if (this.modeItineraire())
+            {
+                this.GererSelectionItineraire(planete.id, true);
+                return;
+            }
             this.astreSelectionneDetails.set(
                 this.astreSelectionneDetails()?.id == planete.id ? null : planete
             );
@@ -628,6 +724,7 @@ export class CarteGalactique implements OnInit, OnDestroy
             this.cacheRoches.delete(ancienneCle);
 
             planete.densite = this.densitePinceau();
+            this.listePlanete.update(liste => [...liste]);
 
             this.planeteServ.Modifier(planete.id, planete).subscribe({
                 next: () => this.snackBarServ.Ok(`Amas calibré au niveau ${this.densitePinceau()}`)
@@ -721,19 +818,33 @@ export class CarteGalactique implements OnInit, OnDestroy
         
         let espacement = 35;
         let largeurCeinture = 15;
+        let maxRoches = 450;
         
         if (densite == 2) 
         {
             espacement = 22;
             largeurCeinture = 25;
         } 
-        else if (densite >= 3) 
+        else if (densite == 3) 
         {
             espacement = 10;
             largeurCeinture = 40;
+            maxRoches = 650;
+        }
+        else if (densite == 4)
+        {
+            espacement = 6;
+            largeurCeinture = 55;
+            maxRoches = 1000;
+        }
+        else if (densite >= 5)
+        {
+            espacement = 4;
+            largeurCeinture = 75;
+            maxRoches = 1500;
         }
         
-        let nombreRoches = Math.max(12, Math.min(Math.floor(perimetre / espacement), 450));
+        let nombreRoches = Math.max(12, Math.min(Math.floor(perimetre / espacement), maxRoches));
 
         for (let i = 0; i < nombreRoches; i++) {
             const angle = (i / nombreRoches) * Math.PI * 2;
@@ -760,9 +871,310 @@ export class CarteGalactique implements OnInit, OnDestroy
         this.outilActif.set('main');
         this.systemeActif.set(null);
         this.astreSelectionneDetails.set(null);
+        this.filtreFaction.set(null);
+        this.filtreStatut.set(null);
+        this.AnnulerItineraire();
         this.RecentrerCarte();
         this.listePlanete.set([]);
         this.cacheRoches.clear();
+    }
+
+    protected BasculerModeItineraire(): void
+    {
+        if (this.modeItineraire())
+            this.AnnulerItineraire();
+        else
+        {
+            this.modeItineraire.set(true);
+            this.itineraireDepartId.set(null);
+            this.itineraireResultat.set(null);
+        }
+    }
+
+    protected AnnulerItineraire(): void
+    {
+        this.modeItineraire.set(false);
+        this.itineraireDepartId.set(null);
+        this.itineraireResultat.set(null);
+    }
+
+    protected BasculerPleinEcran(): void
+    {
+        const elem = this.viewport().nativeElement.parentElement || this.viewport().nativeElement;
+        if (!document.fullscreenElement)
+        {
+            elem.requestFullscreen?.().then(() => this.estPleinEcran.set(true)).catch(() => {});
+        }
+        else
+        {
+            document.exitFullscreen?.().then(() => this.estPleinEcran.set(false)).catch(() => {});
+        }
+    }
+
+    protected VaisseauxSurPlanete(_idPlanete: number): VaisseauPosseder[]
+    {
+        return this.listeVaisseauEnReparation().filter(v => v.idPlaneteReparation === _idPlanete);
+    }
+
+    protected NbRapportsPlanete(_idPlanete: number): number
+    {
+        return this.resumeRapportsPlanete().get(_idPlanete) ?? 0;
+    }
+
+    protected OuvrirHistoriqueCampagne(): void
+    {
+        this.router.navigate(['/historique-campagne']);
+    }
+
+    protected OnMinimapClick(event: MouseEvent): void
+    {
+        const canvas = this.minimapCanvas()?.nativeElement;
+        if (!canvas)
+            return;
+
+        const rect = canvas.getBoundingClientRect();
+        const worldX = ((event.clientX - rect.left) / rect.width) * 10000;
+        const worldY = ((event.clientY - rect.top) / rect.height) * 10000;
+
+        const vRect = this.viewport().nativeElement.getBoundingClientRect();
+        const scale = this.echelle();
+        const newPanX = (vRect.width / 2) - worldX * scale;
+        const newPanY = (vRect.height / 2) - worldY * scale;
+
+        this.panX.set(newPanX);
+        this.panY.set(newPanY);
+        this.pixiEngine?.setCamera(newPanX, newPanY, scale, true);
+    }
+
+    private GererSelectionItineraire(idNoeud: number, estPlanete: boolean): void
+    {
+        const depart = this.itineraireDepartId();
+        if (depart === null)
+        {
+            this.itineraireDepartId.set(idNoeud);
+            this.itineraireResultat.set(null);
+            return;
+        }
+
+        if (depart === idNoeud)
+        {
+            this.itineraireDepartId.set(null);
+            this.itineraireResultat.set(null);
+            return;
+        }
+
+        const noeuds = estPlanete ? this.listePlanete() : this.listeSysteme();
+        const connexions = estPlanete ? this.listePlaneteConnexion() : this.listeSystemeConnexion();
+        const cleA = estPlanete ? 'idPlaneteA' : 'idSystemeA';
+        const cleB = estPlanete ? 'idPlaneteB' : 'idSystemeB';
+
+        const adj = new Map<number, { voisin: number; distance: number }[]>();
+        for (const c of connexions as any[])
+        {
+            const a = c[cleA];
+            const b = c[cleB];
+            const dist = Number.parseFloat(c.distance) || 1;
+            if (!adj.has(a)) adj.set(a, []);
+            if (!adj.has(b)) adj.set(b, []);
+            adj.get(a)!.push({ voisin: b, distance: dist });
+            adj.get(b)!.push({ voisin: a, distance: dist });
+        }
+
+        const prev = new Map<number, number>();
+        const distMap = new Map<number, number>([[depart, 0]]);
+        const visited = new Set<number>();
+        const queue: number[] = [depart];
+
+        while (queue.length > 0)
+        {
+            queue.sort((x, y) => (distMap.get(x) ?? Infinity) - (distMap.get(y) ?? Infinity));
+            const u = queue.shift()!;
+            if (u === idNoeud)
+                break;
+            if (visited.has(u))
+                continue;
+            visited.add(u);
+
+            for (const edge of adj.get(u) ?? [])
+            {
+                const alt = (distMap.get(u) ?? Infinity) + edge.distance;
+                if (alt < (distMap.get(edge.voisin) ?? Infinity))
+                {
+                    distMap.set(edge.voisin, alt);
+                    prev.set(edge.voisin, u);
+                    queue.push(edge.voisin);
+                }
+            }
+        }
+
+        if (!prev.has(idNoeud))
+        {
+            this.snackBarServ.Erreur("Aucune route spatiale ne relie ces deux points");
+            this.itineraireDepartId.set(null);
+            return;
+        }
+
+        const cheminIds: number[] = [];
+        let curr: number | undefined = idNoeud;
+        while (curr !== undefined)
+        {
+            cheminIds.unshift(curr);
+            curr = prev.get(curr);
+        }
+
+        const routes: RouteVisuelle[] = [];
+        for (let i = 0; i < cheminIds.length - 1; i++)
+        {
+            const a = noeuds.find(n => n.id === cheminIds[i]);
+            const b = noeuds.find(n => n.id === cheminIds[i + 1]);
+            if (a && b)
+            {
+                const x1 = (a.positionX - 1) * this.TAILLE_CASE + this.TAILLE_CASE / 2;
+                const y1 = (a.positionY - 1) * this.TAILLE_CASE + this.TAILLE_CASE / 2;
+                const x2 = (b.positionX - 1) * this.TAILLE_CASE + this.TAILLE_CASE / 2;
+                const y2 = (b.positionY - 1) * this.TAILLE_CASE + this.TAILLE_CASE / 2;
+                routes.push({ x1, y1, x2, y2, midX: (x1 + x2) / 2, midY: (y1 + y2) / 2, distance: '' });
+            }
+        }
+
+        this.itineraireResultat.set({
+            sauts: cheminIds.length - 1,
+            distanceTotale: Math.round((distMap.get(idNoeud) ?? 0) * 10) / 10,
+            routes
+        });
+        this.itineraireDepartId.set(null);
+    }
+
+    private CalculerCentresSecteurs(
+        cellules: { cle: string; x: number; y: number; idSecteur: number }[],
+        secteurs: Secteur[]
+    ): SecteurCentreVisuel[]
+    {
+        const groupes = new Map<number, { sumX: number; sumY: number; count: number }>();
+        for (const c of cellules)
+        {
+            const g = groupes.get(c.idSecteur) ?? { sumX: 0, sumY: 0, count: 0 };
+            g.sumX += (c.x - 0.5) * this.TAILLE_CASE;
+            g.sumY += (c.y - 0.5) * this.TAILLE_CASE;
+            g.count++;
+            groupes.set(c.idSecteur, g);
+        }
+
+        const centres: SecteurCentreVisuel[] = [];
+        groupes.forEach((g, idSecteur) =>
+        {
+            const sec = secteurs.find(s => s.id == idSecteur);
+            if (sec && g.count > 0)
+            {
+                centres.push({
+                    nom: sec.nom,
+                    x: g.sumX / g.count,
+                    y: g.sumY / g.count,
+                    couleur: sec.couleurHexa
+                });
+            }
+        });
+        return centres;
+    }
+
+    private ConstruireMacroExtras(): Map<number, MacroSystemeExtra>
+    {
+        const map = new Map<number, MacroSystemeExtra>();
+        for (const v of this.listeVaisseauEnReparation())
+        {
+            if (v.idSystemeReparation)
+            {
+                const cur = map.get(v.idSystemeReparation) ?? { nbVaisseauxReparation: 0, nbRapports: 0 };
+                cur.nbVaisseauxReparation++;
+                map.set(v.idSystemeReparation, cur);
+            }
+        }
+        return map;
+    }
+
+    private ConstruireMicroExtras(): Map<number, MicroPlaneteExtra>
+    {
+        const map = new Map<number, MicroPlaneteExtra>();
+        const faction = this.filtreFaction();
+        const statut = this.filtreStatut();
+
+        for (const p of this.listePlanete())
+        {
+            const nbVaisseauxReparation = this.listeVaisseauEnReparation().filter(v => v.idPlaneteReparation === p.id).length;
+            const nbRapports = this.resumeRapportsPlanete().get(p.id) ?? 0;
+            const estFiltreValide =
+                (faction === null || p.appartenance === faction) &&
+                (statut === null || p.statut === statut);
+
+            map.set(p.id, { nbVaisseauxReparation, nbRapports, estFiltreValide });
+        }
+        return map;
+    }
+
+    private DessinerMinimap(): void
+    {
+        const canvas = this.minimapCanvas()?.nativeElement;
+        if (!canvas)
+            return;
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx)
+            return;
+
+        const w = canvas.width;
+        const h = canvas.height;
+        const worldSize = 10000;
+        const ratio = w / worldSize;
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(5, 10, 20, 0.9)';
+        ctx.fillRect(0, 0, w, h);
+
+        if (!this.systemeActif())
+        {
+            const secteurs = this.listeSecteur();
+            for (const c of this.cellulesPeintes())
+            {
+                const col = secteurs.find(s => s.id == c.idSecteur)?.couleurHexa;
+                if (col)
+                {
+                    ctx.fillStyle = col;
+                    ctx.globalAlpha = 0.4;
+                    ctx.fillRect((c.x - 1) * 100 * ratio, (c.y - 1) * 100 * ratio, Math.max(1.5, 100 * ratio), Math.max(1.5, 100 * ratio));
+                }
+            }
+            ctx.globalAlpha = 1;
+
+            ctx.fillStyle = '#38bdf8';
+            for (const s of this.listeSysteme())
+            {
+                ctx.beginPath();
+                ctx.arc((s.positionX - 0.5) * 100 * ratio, (s.positionY - 0.5) * 100 * ratio, 2.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        else
+        {
+            for (const p of this.listePlanete())
+            {
+                ctx.fillStyle = this.ObtenirCouleurAppartenance(p.appartenance);
+                ctx.beginPath();
+                ctx.arc((p.positionX - 0.5) * 100 * ratio, (p.positionY - 0.5) * 100 * ratio, 2.4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Viewport rectangle
+        const vRect = this.viewport().nativeElement.getBoundingClientRect();
+        const scale = this.echelle();
+        const vx = (-this.panX() / scale) * ratio;
+        const vy = (-this.panY() / scale) * ratio;
+        const vw = (vRect.width / scale) * ratio;
+        const vh = (vRect.height / scale) * ratio;
+
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(vx, vy, vw, vh);
     }
 
     InteragirAvecOrbite(event: Event, planete: any, indexOrbite: number) 
@@ -803,6 +1215,7 @@ export class CarteGalactique implements OnInit, OnDestroy
             this.cacheRoches.delete(ancienneCle);
 
             orbiteCible.densite = this.densitePinceau();
+            this.listePlanete.update(liste => [...liste]);
 
             this.planeteServ.ModifierOrbite(planete.id, planete.listeOrbite).subscribe({ 
                 next: () => this.snackBarServ.Ok(`Ceinture calibrée au niveau ${this.densitePinceau()}`)
@@ -819,6 +1232,8 @@ export class CarteGalactique implements OnInit, OnDestroy
 
         this.isDragging.set(false);
         this.estEnTrainDePeindre.set(false);
+        this.pinchStartDist = null;
+        this.pixiEngine?.clearPointerDownNoeud();
 
         const planeteCible = this.planeteEditionOrbite();
         const indexEdition = this.indexOrbiteEdition();
@@ -851,6 +1266,32 @@ export class CarteGalactique implements OnInit, OnDestroy
     @HostListener('window:touchmove', ['$event'])
     protected onMouseMove(event: MouseEvent | TouchEvent): void 
     {
+        if (typeof TouchEvent !== 'undefined' && event instanceof TouchEvent && event.touches.length === 2 && this.pinchStartDist)
+        {
+            const t1 = event.touches[0];
+            const t2 = event.touches[1];
+            const dist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+            const oldScale = this.echelle();
+            const newScale = Math.min(Math.max(0.15, this.pinchStartScale * (dist / this.pinchStartDist)), 3);
+
+            if (oldScale !== newScale)
+            {
+                const rect = this.viewport().nativeElement.getBoundingClientRect();
+                const midX = ((t1.clientX + t2.clientX) / 2) - rect.left;
+                const midY = ((t1.clientY + t2.clientY) / 2) - rect.top;
+
+                const newPanX = midX - ((midX - this.panX()) / oldScale) * newScale;
+                const newPanY = midY - ((midY - this.panY()) / oldScale) * newScale;
+
+                this.echelle.set(newScale);
+                this.panX.set(newPanX);
+                this.panY.set(newPanY);
+                this.pixiEngine?.setCamera(newPanX, newPanY, newScale, false);
+            }
+
+            return;
+        }
+
         const clientX = event instanceof MouseEvent ? event.clientX : event.touches[0].clientX;
         const clientY = event instanceof MouseEvent ? event.clientY : event.touches[0].clientY;
 
@@ -891,8 +1332,11 @@ export class CarteGalactique implements OnInit, OnDestroy
 
         if (!this.isDragging()) return;
 
-        this.panX.set(clientX - this.startDragX);
-        this.panY.set(clientY - this.startDragY);
+        const newPanX = clientX - this.startDragX;
+        const newPanY = clientY - this.startDragY;
+        this.panX.set(newPanX);
+        this.panY.set(newPanY);
+        this.pixiEngine?.setCamera(newPanX, newPanY, this.echelle(), false);
     }
 
    protected RecentrerCarte(): void
@@ -915,10 +1359,13 @@ export class CarteGalactique implements OnInit, OnDestroy
         // S'il n'y a rien sur le radar, on se place au centre exact de la grille (Case 50,50)
         if (noeudsVisibles.length === 0) 
         {
-            const vueGlobaleEchelle = 0.4;
+            const vueGlobaleEchelle = 0.15;
+            const pX = (screenW / 2) - (5000 * vueGlobaleEchelle);
+            const pY = (screenH / 2) - (5000 * vueGlobaleEchelle);
             this.echelle.set(vueGlobaleEchelle);
-            this.panX.set((screenW / 2) - (5000 * vueGlobaleEchelle));
-            this.panY.set((screenH / 2) - (5000 * vueGlobaleEchelle));
+            this.panX.set(pX);
+            this.panY.set(pY);
+            this.pixiEngine?.setCamera(pX, pY, vueGlobaleEchelle, true);
             return;
         }
 
@@ -949,13 +1396,16 @@ export class CarteGalactique implements OnInit, OnDestroy
         const scaleY = screenH / hauteurZone;
         let echelleIdeale = Math.min(scaleX, scaleY);
         
-        // Sécurité : On bloque l'échelle entre 0.4 (très reculé) et 1.5 (pour ne pas trop zoomer s'il n'y a qu'une planète)
-        echelleIdeale = Math.min(Math.max(0.4, echelleIdeale), 1.5);
+        // Sécurité : On bloque l'échelle entre 0.15 (très reculé) et 1.5 (pour ne pas trop zoomer s'il n'y a qu'une planète)
+        echelleIdeale = Math.min(Math.max(0.15, echelleIdeale), 1.5);
 
         // 5. Exécution de la translation géométrique
+        const targetPanX = (screenW / 2) - (centreZoneX * echelleIdeale);
+        const targetPanY = (screenH / 2) - (centreZoneY * echelleIdeale);
         this.echelle.set(echelleIdeale);
-        this.panX.set((screenW / 2) - (centreZoneX * echelleIdeale));
-        this.panY.set((screenH / 2) - (centreZoneY * echelleIdeale));
+        this.panX.set(targetPanX);
+        this.panY.set(targetPanY);
+        this.pixiEngine?.setCamera(targetPanX, targetPanY, echelleIdeale, true);
     }
 
     protected AppliquerPeinture(event: MouseEvent | TouchEvent): void 
@@ -963,14 +1413,10 @@ export class CarteGalactique implements OnInit, OnDestroy
         const clientX = event instanceof MouseEvent ? event.clientX : event.touches[0].clientX;
         const clientY = event instanceof MouseEvent ? event.clientY : event.touches[0].clientY;
 
-        const gridElement = this.viewport().nativeElement.querySelector('.tactical-grid');
-
-        if(!gridElement) 
+        if (!this.pixiEngine)
             return;
 
-        const rect = gridElement.getBoundingClientRect();
-        const caseX = Math.floor(((clientX - rect.left) / this.echelle()) / this.TAILLE_CASE) + 1;
-        const caseY = Math.floor(((clientY - rect.top) / this.echelle()) / this.TAILLE_CASE) + 1;
+        const { caseX, caseY } = this.pixiEngine.screenToGrid(clientX, clientY);
 
         if (caseX < 1 || caseX > 100 || caseY < 1 || caseY > 100) 
             return;
@@ -1038,17 +1484,13 @@ export class CarteGalactique implements OnInit, OnDestroy
         if (this.modeEdition() && !this.systemeActif() && this.outilActif() != 'main')
             return;
 
-        if (!this.droit?.peutEcrire && !this.droit?.peutSupprimer) 
+        if (!this.droit?.peutEcrire && !this.droit?.peutSupprimer && !this.droitGroupe()?.peutEditerCarte) 
             return;
 
-        const gridElement = event.currentTarget as HTMLElement;
-        const rect = gridElement.getBoundingClientRect();
+        if (!this.pixiEngine)
+            return;
 
-        const xReel = (event.clientX - rect.left) / this.echelle();
-        const yReel = (event.clientY - rect.top) / this.echelle();
-
-        const caseX = Math.floor(xReel / this.TAILLE_CASE) + 1;
-        const caseY = Math.floor(yReel / this.TAILLE_CASE) + 1;
+        const { caseX, caseY } = this.pixiEngine.screenToGrid(event.clientX, event.clientY);
 
         if (caseX < 1 || caseX > 100 || caseY < 1 || caseY > 100) return;
 
@@ -1235,10 +1677,20 @@ export class CarteGalactique implements OnInit, OnDestroy
             nombreDeRoches = 10; 
             rayonDispersion = 55;
         } 
-        else if (densite >= 3) 
+        else if (densite === 3) 
         {
             nombreDeRoches = 25;
             rayonDispersion = 80;
+        }
+        else if (densite === 4)
+        {
+            nombreDeRoches = 48;
+            rayonDispersion = 105;
+        }
+        else if (densite >= 5)
+        {
+            nombreDeRoches = 80;
+            rayonDispersion = 130;
         }
         
         const roches = [];
@@ -1362,12 +1814,11 @@ export class CarteGalactique implements OnInit, OnDestroy
         
         if (!planete || index === null) return;
 
-        const gridElement = this.viewport().nativeElement.querySelector('.tactical-grid');
-        const rect = gridElement.getBoundingClientRect();
+        const rect = this.pixiContainer().nativeElement.getBoundingClientRect();
 
         // On utilise la dernière position connue de la souris
-        const xReel = (this.derniereSourisX - rect.left) / this.echelle();
-        const yReel = (this.derniereSourisY - rect.top) / this.echelle();
+        const xReel = (this.derniereSourisX - rect.left - this.panX()) / this.echelle();
+        const yReel = (this.derniereSourisY - rect.top - this.panY()) / this.echelle();
         const pX = (planete.positionX - 1) * this.TAILLE_CASE + (this.TAILLE_CASE / 2);
         const pY = (planete.positionY - 1) * this.TAILLE_CASE + (this.TAILLE_CASE / 2);
 
@@ -1410,8 +1861,11 @@ export class CarteGalactique implements OnInit, OnDestroy
             }
 
             // 1. Déplacement de la caméra
-            this.panX.set(this.panX() + (this.scrollDirectionX * this.vitesseEdgeScroll));
-            this.panY.set(this.panY() + (this.scrollDirectionY * this.vitesseEdgeScroll));
+            const pX = this.panX() + (this.scrollDirectionX * this.vitesseEdgeScroll);
+            const pY = this.panY() + (this.scrollDirectionY * this.vitesseEdgeScroll);
+            this.panX.set(pX);
+            this.panY.set(pY);
+            this.pixiEngine?.setCamera(pX, pY, this.echelle(), false);
 
             // 2. Recalcul visuel de l'orbite (indispensable car la planète s'éloigne de la souris !)
             this.MettreAJourOrbiteEnCours();
@@ -1443,8 +1897,11 @@ export class CarteGalactique implements OnInit, OnDestroy
 
             if (dx !== 0 || dy !== 0) 
             {
-                this.panX.set(this.panX() + dx);
-                this.panY.set(this.panY() + dy);
+                const pX = this.panX() + dx;
+                const pY = this.panY() + dy;
+                this.panX.set(pX);
+                this.panY.set(pY);
+                this.pixiEngine?.setCamera(pX, pY, this.echelle(), false);
             }
 
             this.boucleAnimation = requestAnimationFrame(update);

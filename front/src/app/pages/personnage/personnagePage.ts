@@ -45,6 +45,8 @@ export class PersonnagePage implements OnInit
     private fichierServ = inject(FichierService);
     private dialogServ = inject(DialogConfirmationService);
     private authServ = inject(AuthentificationService);
+    protected droitGroupe = this.authServ.droitGroupe;
+    protected idPersonnageConnecte = this.authServ.RecupererIdPersonnage();
     private readonly estMobile = window.innerWidth <= 800;
 
     ngOnInit(): void

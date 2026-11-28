@@ -15,7 +15,7 @@
     <!-- CAS 1 : CLIC SUR UNE PLANÈTE (VUE MICRO) -->
     @if(planeteCibleMenu(); as planete) 
     {
-        @if(droit.peutEcrire)
+        @if(droit.peutEcrire || droitGroupe()?.peutEditerCarte)
         {
             <button mat-menu-item (click)="OuvrirModalAjouterModifierPlanete()">
                 <mat-icon color="accent">edit</mat-icon>
@@ -23,7 +23,7 @@
             </button>
         }
 
-        @if (droit.peutSupprimer) 
+        @if (droit.peutSupprimer || droitGroupe()?.peutEditerCarte) 
         {
             <button mat-menu-item class="btn-danger" (click)="OuvrirModalConfirmationSuppression()">
                 <mat-icon>delete</mat-icon>
@@ -35,7 +35,7 @@
     <!-- CAS 2 : CLIC SUR UN SYSTÈME (VUE MACRO) -->
     @else if (systemeCibleMenu(); as systeme) 
     {
-        @if(droit.peutEcrire)
+        @if(droit.peutEcrire || droitGroupe()?.peutEditerCarte)
         {
             <button mat-menu-item (click)="OuvrirModalAjouterModifierSysteme()">
                 <mat-icon>edit</mat-icon>
@@ -43,7 +43,7 @@
             </button>
         }
 
-        @if(droit.peutSupprimer)
+        @if(droit.peutSupprimer || droitGroupe()?.peutEditerCarte)
         {
             <button mat-menu-item class="btn-danger" (click)="OuvrirModalConfirmationSuppression()">
                 <mat-icon>delete</mat-icon>
@@ -147,7 +147,7 @@
 
                 <mat-menu #menuDensite="matMenu" class="unsc-context-menu">
                     <div class="menu-header">
-                        <mat-icon>tune</mat-icon> CALIBRATION (1 à 3)
+                        <mat-icon>tune</mat-icon> CALIBRATION (1 à 5)
                     </div>
                     <button mat-menu-item (click)="ActiverOutilDensite(1)">
                         <mat-icon [color]="densitePinceau() === 1 ? 'primary' : ''">filter_1</mat-icon> 
@@ -160,6 +160,14 @@
                     <button mat-menu-item (click)="ActiverOutilDensite(3)">
                         <mat-icon [color]="densitePinceau() === 3 ? 'primary' : ''">filter_3</mat-icon> 
                         Niveau 3 (Massif)
+                    </button>
+                    <button mat-menu-item (click)="ActiverOutilDensite(4)">
+                        <mat-icon [color]="densitePinceau() === 4 ? 'primary' : ''">filter_4</mat-icon> 
+                        Niveau 4 (Dense)
+                    </button>
+                    <button mat-menu-item (click)="ActiverOutilDensite(5)">
+                        <mat-icon [color]="densitePinceau() === 5 ? 'primary' : ''">filter_5</mat-icon> 
+                        Niveau 5 (Extrême)
                     </button>
                 </mat-menu>
 
@@ -312,6 +320,53 @@
         }
 
         <div class="action-fabs">
+            @if(!modeEdition() && systemeActif())
+            {
+                <mat-form-field class="hud-filter" subscriptSizing="dynamic">
+                    <mat-label>Faction</mat-label>
+                    <mat-select [value]="filtreFaction()" (selectionChange)="filtreFaction.set($event.value)">
+                        <mat-option [value]="null">Toutes</mat-option>
+                        <mat-option [value]="eAppartenancePlanete.UNSC">UNSC</mat-option>
+                        <mat-option [value]="eAppartenancePlanete.Humain">Humain</mat-option>
+                        <mat-option [value]="eAppartenancePlanete.Convenant">Covenant</mat-option>
+                        <mat-option [value]="eAppartenancePlanete.Insurrection">Insurrection</mat-option>
+                        <mat-option [value]="eAppartenancePlanete.Brute">Parias</mat-option>
+                        <mat-option [value]="eAppartenancePlanete.Parasite">Parasite</mat-option>
+                        <mat-option [value]="eAppartenancePlanete.Foreneur">Forerunner</mat-option>
+                        <mat-option [value]="eAppartenancePlanete.ClassifierONI">Classifié O.N.I</mat-option>
+                        <mat-option [value]="eAppartenancePlanete.Neutre">Neutre</mat-option>
+                    </mat-select>
+                </mat-form-field>
+
+                <mat-form-field class="hud-filter" subscriptSizing="dynamic">
+                    <mat-label>Statut</mat-label>
+                    <mat-select [value]="filtreStatut()" (selectionChange)="filtreStatut.set($event.value)">
+                        <mat-option [value]="null">Tous</mat-option>
+                        <mat-option [value]="eStatusPlanete.EnGuerre">En Guerre</mat-option>
+                        <mat-option [value]="eStatusPlanete.Vitrifier">Vitrifiée</mat-option>
+                        <mat-option [value]="eStatusPlanete.VitrifierPartielle">Vitrification Partielle</mat-option>
+                        <mat-option [value]="eStatusPlanete.EnPaix">En Paix</mat-option>
+                        <mat-option [value]="eStatusPlanete.ControlTotal">Contrôle Total</mat-option>
+                        <mat-option [value]="eStatusPlanete.ControlPartiel">Contrôle Partiel</mat-option>
+                        <mat-option [value]="eStatusPlanete.ClassifierONI">Classifié O.N.I.</mat-option>
+                    </mat-select>
+                </mat-form-field>
+            }
+
+            @if(!modeEdition())
+            {
+                <button matMiniFab
+                        [color]="modeItineraire() ? 'accent' : undefined"
+                        (click)="BasculerModeItineraire()"
+                        matTooltip="Calculer un itinéraire Slipspace">
+                    <mat-icon>alt_route</mat-icon>
+                </button>
+            }
+
+            <button matMiniFab (click)="BasculerPleinEcran()" [matTooltip]="estPleinEcran() ? 'Quitter le plein écran' : 'Plein écran'">
+                <mat-icon>{{ estPleinEcran() ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+            </button>
+
             <button matMiniFab (click)="afficherLegende.set(!afficherLegende())" matTooltip="Afficher le Manuel Tactique">
                 <mat-icon>menu_book</mat-icon>
             </button>
@@ -327,7 +382,7 @@
                 <mat-icon>my_location</mat-icon>
             </button>
             
-            @if(droit?.peutEcrire) 
+            @if(droit?.peutEcrire || droitGroupe()?.peutEditerCarte) 
             {
                 <button matMiniFab (click)="ActiverDesactiverModeEdition()" [matTooltip]="modeEdition() ? 'Verrouiller la carte' : 'Mode Édition'">
                     <mat-icon>{{ modeEdition() ? 'lock_open' : 'lock' }}</mat-icon>
@@ -344,304 +399,94 @@
      (mousedown)="onMouseDown($event)"
      (touchstart)="onMouseDown($event)">
 
-   <!-- COUCHES DE PARALLAXE (Fond spatial chaotique et réactif au zoom) -->
-    
-    <!-- Couche 1 : Gaz et Nébuleuses (Très lent, réagit peu au zoom) -->
-    <div class="parallax-layer nebuleuse" [style.transform]="'translate(' + (panX() * 0.05) + 'px, ' + (panY() * 0.05) + 'px) scale(' + (1 + (echelle() - 1) * 0.1) + ')'"></div>
-    
-    <!-- Couche 2 : Voie lactée lointaine (Vitesse moyenne) -->
-    <div class="parallax-layer lointaine" [style.transform]="'translate(' + (panX() * 0.1) + 'px, ' + (panY() * 0.1) + 'px) scale(' + (1 + (echelle() - 1) * 0.3) + ')'"></div>
-    
-    <!-- Couche 3 : Étoiles de premier plan (Rapide, grossit plus avec le zoom) -->
-    <div class="parallax-layer proche" [style.transform]="'translate(' + (panX() * 0.25) + 'px, ' + (panY() * 0.25) + 'px) scale(' + (1 + (echelle() - 1) * 0.6) + ')'"></div>
+    <div class="pixi-container" #pixiContainer (contextmenu)="onContextMenu($event)"></div>
 
-    <!-- LE CANEVAS (La carte qui bouge) -->
-    <div class="galactic-canvas" 
-         [class.outil-gomme]="outilActif() == 'gomme'"
-         [class.outil-densite]="outilActif() === 'densite'"
-         [class.edit-mode]="modeEdition()"
-         [style.transform]="'translate(' + panX() + 'px, ' + panY() + 'px) scale(' + echelle() + ')'">
-        
-        <!-- COUCHE 1 : LES ROUTES SPATIALES (Lignes SVG) -->
-        <svg class="routes-layer">
-            @if(!systemeActif()) 
-            {
-                @for (route of routesSystemes(); track $index) 
+    @if(astreSelectionneDetails(); as planete)
+    {
+        <div class="node-details show-details-floating"
+             [style.left.px]="panX() + (planete.positionX - 0.5) * 100 * echelle()"
+             [style.top.px]="panY() + (planete.positionY - 0.5) * 100 * echelle()"
+             (mousedown)="$event.stopPropagation()"
+             (click)="$event.stopPropagation()">
+            <div class="d-header" [style.border-bottom-color]="ObtenirCouleurAppartenance(planete.appartenance)">
+                <span class="d-nom">{{ planete.nom | uppercase }}</span>
+                <span class="d-statut" [style.color]="ObtenirCouleurAppartenance(planete.appartenance)">
+                    [{{ ObtenirLibelleStatut(planete.statut) | uppercase }}]
+                </span>
+            </div>
+            
+            <div class="d-body">
+                <ul class="d-info-list">
+                    <li><strong>TYPE :</strong> {{ ObtenirLibelleType(planete.type) }}</li>
+                    <li><strong>FACTION :</strong> {{ ObtenirLibelleAppartenance(planete.appartenance) }}</li>
+                    
+                    @if(planete.type === eTypePlanete.Asteroide) 
+                    {
+                        <li><strong>DENSITÉ ROCHEUSE :</strong> Niveau {{ planete.densite || 1 }}</li>
+                    }
+                </ul>
+                
+                <div class="d-desc">
+                    {{ planete.description || 'Aucune donnée topographique disponible dans les archives.' }}
+                </div>
+
+                @if(planete.peutReparerVaisseau)
                 {
-                    <line [attr.x1]="route.x1" [attr.y1]="route.y1" [attr.x2]="route.x2" [attr.y2]="route.y2" class="slipspace-route" />
-
-                    <text [attr.x]="route.midX" [attr.y]="route.midY - 8" class="route-distance" dominant-baseline="middle" text-anchor="middle">
-                        {{ route.distance }}
-                    </text>
+                    <div class="d-shipyard">
+                        <mat-icon>build_circle</mat-icon>
+                        <span>CHANTIER NAVAL (RÉPARATION)</span>
+                    </div>
                 }
-            } 
-            @else 
-            {
-                @for (route of routesPlanetes(); track $index) 
+
+                @if(VaisseauxSurPlanete(planete.id).length > 0)
                 {
-                    <line [attr.x1]="route.x1" [attr.y1]="route.y1" [attr.x2]="route.x2" [attr.y2]="route.y2" class="slipspace-route planet-route" />
-
-                    <text [attr.x]="route.midX" [attr.y]="route.midY - 8" class="route-distance planet-route-distance" dominant-baseline="middle" text-anchor="middle">
-                        {{ route.distance }}
-                    </text>
+                    <div class="d-repairs">
+                        <div class="d-repairs-title">VAISSEAUX EN RÉPARATION :</div>
+                        @for (v of VaisseauxSurPlanete(planete.id); track v.id)
+                        {
+                            <div class="d-repair-item">
+                                <mat-icon>rocket_launch</mat-icon>
+                                <span>{{ v.nomVaisseauAlias || v.nomVaisseau }}</span>
+                            </div>
+                        }
+                    </div>
                 }
+
+                @if(NbRapportsPlanete(planete.id) > 0)
+                {
+                    <button mat-stroked-button class="d-campaign-btn" (click)="OuvrirHistoriqueCampagne()">
+                        <mat-icon>history_edu</mat-icon>
+                        {{ NbRapportsPlanete(planete.id) }} RAPPORT(S) DE CAMPAGNE
+                    </button>
+                }
+            </div>
+        </div>
+    }
+
+    @if(modeItineraire())
+    {
+        <div class="itinerary-banner" (mousedown)="$event.stopPropagation()" (click)="$event.stopPropagation()">
+            <mat-icon>alt_route</mat-icon>
+            @if(itineraireResultat(); as res)
+            {
+                <span>ITINÉRAIRE : <strong>{{ res.sauts }} SAUT(S)</strong> • DISTANCE : <strong>{{ res.distanceTotale }}</strong></span>
             }
-        </svg>
-
-        <!-- COUCHE 2 : LA GRILLE TACTIQUE -->
-        <div class="tactical-grid" (contextmenu)="onContextMenu($event)">
-            @if(!systemeActif()) 
+            @else if(itineraireDepartId() === null)
             {
-                <!-- AFFICHAGE DES SECTEURS PEINTS -->
-                @for (cell of cellulesPeintes(); track cell.cle) 
-                {
-                    <div class="sector-cell"
-                         [style.grid-column]="cell.x"
-                         [style.grid-row]="cell.y"
-                         [style.background-color]="ObtenirCouleurSecteur(cell.idSecteur)">
-                    </div>
-                }
-
-                <!-- AFFICHAGE DES SYSTEMES -->
-                @for (systeme of listeSysteme(); track systeme.id) 
-                {
-                    <div class="grid-node system-node"
-                            [style.grid-column]="systeme.positionX" 
-                            [style.grid-row]="systeme.positionY"
-                            cdkDrag
-                            [cdkDragDisabled]="!modeEdition() || outilActif() != 'main'"
-                            [cdkDragScale]="echelle()"
-                            (cdkDragStarted)="onDragStarted($event)"
-                            (cdkDragEnded)="DeplacerAstre($event, systeme, 'systeme')"
-                            
-                            (click)="GererClicSysteme(systeme)"
-                            [class.is-targeted]="systemeSelectionneRoute()?.id === systeme.id">
-
-                        <div class="node-core"></div>
-                        <div class="node-label">
-                            <span>{{ systeme.nom | uppercase }}</span>
-                        </div>
-                    </div>
-                }
+                <span>CLIQUEZ SUR LE POINT DE DÉPART</span>
             }
             @else
             {
-                <!-- ========================================== -->
-                <!-- COUCHE 1 : TOUTES LES ORBITES (Arrière-plan)-->
-                <!-- ========================================== -->
-                @for (planete of listePlanete(); track planete.id) 
-                {
-                    <div class="orbit-container" [style.grid-column]="planete.positionX" [style.grid-row]="planete.positionY">
-                        @for(orbite of planete.listeOrbite; track $index) 
-                        {
-
-                            <!-- orbite normal -->
-                            @if(orbite.estCeintureAsteroide !== true) 
-                            {
-                                <svg class="visual-orbit" 
-                                        [style.width.px]="orbite.orbiteX" 
-                                        [style.height.px]="orbite.orbiteY || orbite.orbiteX"
-                                        [style.transform]="'translate(calc(-50% + ' + (orbite.orbiteDecalageX || 0) + 'px), calc(-50% + ' + (orbite.orbiteDecalageY || 0) + 'px)) rotate(' + (orbite.orbiteAngle || 0) + 'deg)'">
-
-                                    <g class="orbit-group">
-                                        <!-- 1. La hitbox pour supprimer -->
-                                        <ellipse cx="50%" cy="50%" rx="48%" ry="48%" 
-                                                 fill="none" 
-                                                 stroke="transparent" 
-                                                 stroke-width="24" 
-                                                 class="orbit-hitbox"
-                                                 pointer-events="stroke"
-                                                 (click)="InteragirAvecOrbite($event, planete, $index)" />
-
-                                        <!-- 2. Le visuel -->
-                                        <ellipse cx="50%" cy="50%" rx="48%" ry="48%" 
-                                                 fill="none" 
-                                                 [attr.stroke]="ObtenirCouleurAppartenance(planete.appartenance)" 
-                                                 stroke-width="2" 
-                                                 stroke-dasharray="6, 4"
-                                                 class="orbit-path" 
-                                                 pointer-events="none" />
-                                    </g>
-                                </svg>
-                            }
-                            <!-- Si c'est une CEINTURE D'ASTÉROÏDES (Vrais cailloux) -->
-                            @else 
-                            {
-                                <div class="asteroid-belt-container visual-orbit orbit-group"
-                                         [style.width.px]="orbite.orbiteX" 
-                                         [style.height.px]="orbite.orbiteY || orbite.orbiteX"
-                                         [style.transform]="'translate(calc(-50% + ' + (orbite.orbiteDecalageX || 0) + 'px), calc(-50% + ' + (orbite.orbiteDecalageY || 0) + 'px)) rotate(' + (orbite.orbiteAngle || 0) + 'deg)'">
-                                         
-                                         <!-- 1. LA HITBOX (Ligne invisible de 24px pour attraper le clic de la gomme) -->
-                                         <svg style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: visible; z-index: 10;">
-                                             <ellipse cx="50%" cy="50%" rx="48%" ry="48%" 
-                                                      fill="none" 
-                                                      stroke="transparent" 
-                                                      stroke-width="24" 
-                                                      class="orbit-hitbox"
-                                                      (click)="InteragirAvecOrbite($event, planete, $index)" />
-                                         </svg>
-
-                                         <!-- 2. LE GUIDE VISUEL -->
-                                         <div class="belt-guide" [style.border-color]="ObtenirCouleurAppartenance(planete.appartenance)"></div>
-
-                                         <!-- 3. LES ROCHES STATIQUES -->
-                                         @for (roche of GenererRocheCeinture(orbite.orbiteX, orbite.orbiteY, orbite.densite); track $index) 
-                                         {
-                                            <div class="rock"
-                                                [style.--shadow-style]="planete.shadowStyle"
-                                                [style.position]="'absolute'"
-                                                [style.left]="'calc(50% + ' + roche.x + 'px)'"
-                                                [style.top]="'calc(50% + ' + roche.y + 'px)'"
-                                                [style.transform]="'translate(-50%, -50%) rotate(' + roche.rotation + 'deg) scale(' + roche.scale + ')'">
-                                            </div>
-                                         }
-                                    </div>
-                            }
-                        }
-                    </div>
-                }
-
-                <!-- ========================================== -->
-                <!-- COUCHE 2 : TOUS LES ASTRES (Premier plan)  -->
-                <!-- ========================================== -->
-                @for (planete of listePlanete(); track planete.id) 
-                {
-                    <div class="grid-node planet-node" 
-                         [style.--shadow-style]="planete.shadowStyle"
-                         [class.is-asteroid]="planete.type === eTypePlanete.Asteroide"
-                         [class.statut-guerre]="planete.statut === eStatusPlanete.EnGuerre"
-                         [class.statut-vitrifie]="planete.statut === eStatusPlanete.Vitrifier || planete.statut === eStatusPlanete.VitrifierPartielle"
-                         [style.grid-column]="planete.positionX" 
-                         [style.grid-row]="planete.positionY"
-                         cdkDrag
-                         [cdkDragDisabled]="!modeEdition() || outilActif() != 'main'"
-                         [cdkDragScale]="echelle()"
-                         (cdkDragStarted)="onDragStarted($event)"
-                         (cdkDragEnded)="DeplacerAstre($event, planete, 'planete')"
-                         (click)="GererClicPlanete(planete)"
-                         [class.is-targeted]="planeteSelectionneRoute()?.id == planete.id"
-                         [class.show-details]="astreSelectionneDetails()?.id == planete.id">
-                        
-                        <!-- FORME 1 : HALO -->
-                        @if(planete.type === eTypePlanete.Halo) {
-                            <div class="node-core halo-core" [style.color]="ObtenirCouleurAppartenance(planete.appartenance)"></div>
-                        }
-                        
-                        <!-- FORME 2 : SOLEIL -->
-                        @else if(
-                            planete.type === eTypePlanete.Soleil || 
-                            planete.type === eTypePlanete.NaineBlanche || 
-                            planete.type === eTypePlanete.NaineRouge || 
-                            planete.type === eTypePlanete.GeanteRouge || 
-                            planete.type === eTypePlanete.SupergeanteBleue
-                        ) {
-                            <div class="node-core" 
-                                 [class.sun-core]="planete.type === eTypePlanete.Soleil"
-                                 [class.white-dwarf-core]="planete.type === eTypePlanete.NaineBlanche"
-                                 [class.red-dwarf-core]="planete.type === eTypePlanete.NaineRouge"
-                                 [class.red-giant-core]="planete.type === eTypePlanete.GeanteRouge"
-                                 [class.blue-supergiant-core]="planete.type === eTypePlanete.SupergeanteBleue"
-                                 [style.background-color]="ObtenirCouleurAppartenance(planete.appartenance)">
-                            </div>
-                        }
-                        
-                        <!-- FORME 3 : STATION MILITAIRE/CIVILE -->
-                        @else if(planete.type === eTypePlanete.StationCivil || planete.type === eTypePlanete.StationMilitaire) {
-                            <div class="node-core station-core" [style.background-color]="ObtenirCouleurAppartenance(planete.appartenance)">
-                                <mat-icon>{{ planete.type === eTypePlanete.StationMilitaire ? 'security' : 'satellite' }}</mat-icon>
-                            </div>
-                        }
-                        
-                        <!-- FORME 4 : ASTÉROÏDES (Cluster de débris) -->
-                        @else if(planete.type === eTypePlanete.Asteroide) 
-                        {
-                            <div class="asteroid-cluster">
-                                @for(roche of GenererRochesCluster(planete.id, planete.densite); track $index) 
-                                {
-                                    <div class="rock" 
-                                         [style.background-color]="ObtenirCouleurAppartenance(planete.appartenance)"
-                                         [style.left]="'calc(50% + ' + roche.x + 'px)'"
-                                         [style.top]="'calc(50% + ' + roche.y + 'px)'"
-                                         [style.transform]="'translate(-50%, -50%) rotate(' + roche.rotation + 'deg) scale(' + roche.scale + ')'"
-                                         [style.--shadow-style]="planete.shadowStyle">
-                                    </div>
-                                }
-                            </div>
-                        }
-                        
-                        <!-- FORME 5 : LUNE -->
-                        @else if(planete.type === eTypePlanete.Lune) {
-                            <div class="node-core moon-core" [style.background-color]="ObtenirCouleurAppartenance(planete.appartenance)"></div>
-                        }
-
-                        <!-- FORME 6 : PLANÈTES GAZEUSES (Avec texture à rayures et anneaux) -->
-                        @else if(
-                            planete.type === eTypePlanete.GeanteGazeuse || 
-                            planete.type === eTypePlanete.GeanteGazeuseAnneaux || 
-                            planete.type === eTypePlanete.NaineGazeuse
-                        ) {
-                            <div class="node-core" 
-                                 [class.gas-giant-core]="planete.type === eTypePlanete.GeanteGazeuse || planete.type === eTypePlanete.GeanteGazeuseAnneaux"
-                                 [class.gas-dwarf-core]="planete.type === eTypePlanete.NaineGazeuse"
-                                 [style.background-color]="ObtenirCouleurAppartenance(planete.appartenance)">
-                                 
-                                 <!-- Génération de l'anneau holographique -->
-                                 @if(planete.type === eTypePlanete.GeanteGazeuseAnneaux) {
-                                     <div class="planetary-ring" [style.color]="ObtenirCouleurAppartenance(planete.appartenance)"></div>
-                                 }
-                            </div>
-                        }
-
-                        <!-- FORME 7 : TROU NOIR -->
-                        @else if(planete.type === eTypePlanete.TrouNoir) {
-                            <div class="node-core black-hole-core">
-                                <div class="accretion-disk"></div>
-                            </div>
-                        }
-                        
-                        <!-- FORME DÉFAUT : PLANÈTE -->
-                        @else {
-                            <div class="node-core planet-core" [style.background-color]="ObtenirCouleurAppartenance(planete.appartenance)"></div>
-                        }
-
-                        @if (planete.nom) 
-                        {
-                            <div class="node-label">
-                                <span>{{ planete.nom | uppercase }}</span>
-                            </div>
-                        }
-
-                        <!-- PANNEAU HOLOGRAPHIQUE DE DÉTAILS -->
-                        <div class="node-details" (click)="$event.stopPropagation()">
-                            <div class="d-header" [style.border-bottom-color]="ObtenirCouleurAppartenance(planete.appartenance)">
-                                <span class="d-nom">{{ planete.nom | uppercase }}</span>
-                                <span class="d-statut" [style.color]="ObtenirCouleurAppartenance(planete.appartenance)">
-                                    [{{ ObtenirLibelleStatut(planete.statut) | uppercase }}]
-                                </span>
-                            </div>
-                            
-                            <div class="d-body">
-                                <ul class="d-info-list">
-                                    <li><strong>TYPE :</strong> {{ ObtenirLibelleType(planete.type) }}</li>
-                                    <li><strong>FACTION :</strong> {{ ObtenirLibelleAppartenance(planete.appartenance) }}</li>
-                                    
-                                    <!-- Affichage conditionnel de la densité si c'est un astéroïde -->
-                                    @if(planete.type === eTypePlanete.Asteroide) 
-                                    {
-                                        <li><strong>DENSITÉ ROCHEUSE :</strong> Niveau {{ planete.densite || 1 }}</li>
-                                    }
-                                </ul>
-                                
-                                <div class="d-desc">
-                                    {{ planete.description || 'Aucune donnée topographique disponible dans les archives.' }}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                }
+                <span>CLIQUEZ SUR LA DESTINATION</span>
             }
+            <button mat-icon-button (click)="AnnulerItineraire()"><mat-icon>close</mat-icon></button>
         </div>
+    }
+
+    <!-- MINIMAP RADAR -->
+    <div class="minimap-box" (mousedown)="$event.stopPropagation()">
+        <canvas #minimapCanvas width="140" height="140" (click)="OnMinimapClick($event)"></canvas>
+        <span class="minimap-label">RADAR</span>
     </div>
 
     <!-- PANNEAU DE LÉGENDE TACTIQUE -->

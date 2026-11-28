@@ -1,4 +1,4 @@
-﻿using back.Extensions;
+using back.Extensions;
 using back.Models;
 using back.ModelsExport;
 using back.ModelsImport;
@@ -57,17 +57,7 @@ public static class DroitGroupeRoute
           var liste = db.GetCollection<DroitGroupe>().Query()
                .OrderBy(x => x.Nom)
                .ToEnumerable()
-               .Select(x => new DroitGroupeReponse
-               {
-                    Id = x.Id,
-                    Nom = x.Nom,
-                    EstDefaut = x.EstDefaut,
-                    PeutModifierBanque = x.PeutModifierBanque,
-                    PeutAcheterVaisseau = x.PeutAcheterVaisseau,
-                    PeutAcheterLogistiqueMateriel = x.PeutAcheterLogistiqueMateriel,
-                    PeutProposerLogistiqueMateriel = x.PeutProposerLogistiqueMateriel,
-                    ListeDroit = [.. x.ListeDroit.OrderBy(y => y.RouteGroupe)]
-               })
+               .Select(x => x.VersReponse(trierRoutes: true))
                .ToArray();
 
           return Results.Extensions.Ok(liste, DroitProgrammerReponseContext.Default);
@@ -83,7 +73,7 @@ public static class DroitGroupeRoute
                {
                     Id = x.Id,
                     Nom = x.Nom,
-                    IdDroitGroupe = x.DroitGroupe.Id
+                    IdDroitGroupe = x.DroitGroupe != null ? x.DroitGroupe.Id : null
                })
                .ToArray();
 
@@ -97,17 +87,7 @@ public static class DroitGroupeRoute
           if (string.IsNullOrWhiteSpace(_requete.Nom))
                return Results.BadRequest("Le nom ne peut pas être vide");
 
-          var droitGroupe = new DroitGroupe
-          {
-               Nom = _requete.Nom.XSS(),
-               EstDefaut = _requete.EstDefaut,
-               PeutModifierBanque = _requete.PeutModifierBanque,
-               PeutAcheterLogistiqueMateriel = _requete.PeutAcheterLogistiqueMateriel,
-               PeutProposerLogistiqueMateriel = _requete.PeutProposerLogistiqueMateriel,
-               PeutAcheterVaisseau = _requete.PeutAcheterVaisseau,
-
-               ListeDroit = [.. _requete.ListeDroit]
-          };
+          var droitGroupe = _requete.VersModele();
 
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
@@ -132,17 +112,7 @@ public static class DroitGroupeRoute
 
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
-          var droitGroupe = new DroitGroupe
-          {
-               Id = _idDroitGroupe,
-               Nom = _requete.Nom.XSS(),
-               EstDefaut = _requete.EstDefaut,
-               PeutModifierBanque = _requete.PeutModifierBanque,
-               PeutAcheterLogistiqueMateriel = _requete.PeutAcheterLogistiqueMateriel,
-               PeutProposerLogistiqueMateriel = _requete.PeutProposerLogistiqueMateriel,
-               PeutAcheterVaisseau = _requete.PeutAcheterVaisseau,
-               ListeDroit = [.. _requete.ListeDroit]
-          };
+          var droitGroupe = _requete.VersModele(_idDroitGroupe);
 
           var ok = db.GetCollection<DroitGroupe>().Update(droitGroupe);
 

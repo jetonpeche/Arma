@@ -24,6 +24,11 @@ export class HistoriqueCampagneService
         return this.http.get<Pagination<HistoriqueCampagne>>(`${this.BASE_API}/lister-historique/${_idCampagne}?page=${_page}`).pipe(takeUntilDestroyed(this.destroyRef));
     }
 
+    ListerResumePlanete(): Observable<{ idPlanete: number, nbRapport: number }[]>
+    {
+        return this.http.get<{ idPlanete: number, nbRapport: number }[]>(`${this.BASE_API}/lister-resume-planete`).pipe(takeUntilDestroyed(this.destroyRef));
+    }
+
     AjouterCampagne(_campagne: CampagneRequete): Observable<void>
     {
         return this.http.post<void>(`${this.BASE_API}/ajouter-campagne`, _campagne).pipe(takeUntilDestroyed(this.destroyRef));
@@ -42,6 +47,11 @@ export class HistoriqueCampagneService
     ModifierCampagne(_idCampagne: number, _campagne: CampagneRequete): Observable<void>
     {
         return this.http.put<void>(`${this.BASE_API}/modifier-campagne/${_idCampagne}`, _campagne).pipe(takeUntilDestroyed(this.destroyRef));
+    }
+
+    VerrouillerCampagne(_idCampagne: number): Observable<boolean>
+    {
+        return this.http.patch<boolean>(`${this.BASE_API}/verrouiller-campagne/${_idCampagne}`, null).pipe(takeUntilDestroyed(this.destroyRef));
     }
 
     SupprimerHistorique(_idHistoriqueCampagne: number): Observable<void>

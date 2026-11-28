@@ -58,6 +58,12 @@ export class VaisseauService
         return this.http.patch<void>(`${this.BASE_API}/modifier-posseder/${_idVaisseauPosseder}`, _vaisseau).pipe(takeUntilDestroyed(this.destroyRef));
     }
 
+    ModifierReparation(_idVaisseauPosseder: number, _idPlanete: number | null): Observable<void>
+    {
+        const param = _idPlanete ? `?idPlanete=${_idPlanete}` : '';
+        return this.http.patch<void>(`${this.BASE_API}/modifier-reparation/${_idVaisseauPosseder}${param}`, null).pipe(takeUntilDestroyed(this.destroyRef));
+    }
+
     ModifierArmementPosseder(_idVaisseauPosseder: number, _armement: VaisseauPossederArmementRequete): Observable<void>
     {
         return this.http.patch<void>(`${this.BASE_API}/modifier-armement-posseder/${_idVaisseauPosseder}`, _armement).pipe(takeUntilDestroyed(this.destroyRef)); 

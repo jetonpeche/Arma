@@ -8,10 +8,15 @@ import { SpecialiteService } from '@services/SpecialiteService';
 import { PersonnageService } from '@services/PersonnageService';
 import { MatButtonModule } from '@angular/material/button';
 import { PersonnageMort } from '@models/PersonnageMort';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
+import { HistoriqueCampagneService } from '@services/HistoriqueCampagneService';
+import { Campagne } from '@models/Campagne';
+import { EStatutDisparition } from '@enums/EStatutDisparition';
 
 @Component({
   selector: 'app-ajouter-modifier-mort',
-  imports: [InputText, InputNumber, InputAutocomplete, InputTextarea, GridContainer, GridElement, MatButtonModule, MatDialogModule, ReactiveFormsModule, ButtonLoader],
+  imports: [InputText, InputNumber, InputAutocomplete, InputTextarea, GridContainer, GridElement, MatButtonModule, MatDialogModule, ReactiveFormsModule, ButtonLoader, MatFormFieldModule, MatSelectModule],
   templateUrl: './ajouter-modifier-mort.html',
   styleUrl: './ajouter-modifier-mort.scss',
 })
@@ -22,11 +27,14 @@ export class AjouterModifierMort implements OnInit
   protected btnClick = signal<boolean>(false);
   protected listeGrade = signal<AutocompleteDataSource[]>([]);
   protected listeSpecialite = signal<AutocompleteDataSource[]>([]);
+  protected listeCampagne = signal<Campagne[]>([]);
+  protected readonly EStatutDisparition = EStatutDisparition;
 
   private dialogRef = inject(MatDialogRef<AjouterModifierMort>);
   private gradeServ = inject(GradeService);
   private personnageServ = inject(PersonnageService);
   private specialiteServ = inject(SpecialiteService);
+  private historiqueCampagneServ = inject(HistoriqueCampagneService);
   private matDialogData = inject<PersonnageMort>(MAT_DIALOG_DATA);
 
   ngOnInit(): void 
@@ -36,6 +44,7 @@ export class AjouterModifierMort implements OnInit
 
     this.ListerGrade();
     this.ListerSpecialite();
+    this.ListerCampagne();
 
     this.form = new FormGroup({
       nom: new FormControl(this.matDialogData?.nom ?? null, [Validators.maxLength(50), Validators.required]),
@@ -44,6 +53,8 @@ export class AjouterModifierMort implements OnInit
       nbOperation: new FormControl(this.matDialogData?.nbOperation ?? 1, [Validators.min(1), Validators.required]),
       idGrade: new FormControl(0, [Validators.required]),
       idSpecialite: new FormControl(0, [Validators.required]),
+      idCampagne: new FormControl<number | null>(this.matDialogData?.idCampagne ?? null, [Validators.required]),
+      statut: new FormControl<EStatutDisparition>(this.matDialogData?.statut ?? EStatutDisparition.KIA, [Validators.required]),
       elogeFunebre: new FormControl(this.matDialogData?.elogeFunebre, [Validators.maxLength(300)])
     });
   }
@@ -89,6 +100,16 @@ export class AjouterModifierMort implements OnInit
         this.listeSpecialite.set(retour.map(x => ({ display: x.nom, value: x.id })));
       }
     })
+  }
+
+  private ListerCampagne(): void
+  {
+    this.historiqueCampagneServ.ListerCampagne().subscribe({
+      next: (retour) =>
+      {
+        this.listeCampagne.set(retour);
+      }
+    });
   }
 
   private ListerGrade(): void

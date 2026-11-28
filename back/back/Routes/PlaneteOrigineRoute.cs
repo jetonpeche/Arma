@@ -1,4 +1,4 @@
-﻿using back.Extensions;
+using back.Extensions;
 using back.Models;
 using back.ModelsExport;
 using back.ModelsImport;
@@ -29,6 +29,11 @@ public static class PlaneteOrigineRoute
           builder.MapGet("lister-leger", ListerLegerAsync)
             .WithDescription("Lister les planetes aleger")
             .Produces<PlaneteOrigineLegerReponse[]>()
+            .AllowAnonymous();
+
+          builder.MapGet("lister-reparation", ListerReparationAsync)
+            .WithDescription("Lister les planetes pouvant réparer des vaisseaux")
+            .Produces<PlaneteReparationReponse[]>()
             .AllowAnonymous();
 
         builder.MapGet("lister-connexion", ListerConnexionAsync)
@@ -90,24 +95,29 @@ public static class PlaneteOrigineRoute
           if (!string.IsNullOrWhiteSpace(_recherche))
                requete = requete.Where(x => x.Nom != null && x.Nom.ToLower().Contains(_recherche.ToLower()));
 
-          var liste = requete.Select(x => new PlaneteOrigineReponse
-          {
-               Id = x.Id,
-               Nom = x.Nom,
-               Description = x.Description,
-               EstPlaneteOrigine = x.EstPlaneteOrigine,
-               Statut = x.Statut,
-               IdSysteme = x.Systeme.Id,
-               Appartenance = x.Appartenance,
-               Type = x.Type,
-               PositionX = x.PositionX,
-               PositionY = x.PositionY,
-               Densite = x.Densite,
-               NomFichier = x.NomFichier != null ? _httpContext.Request.Scheme + "://" + _httpContext.Request.Host.Value + _httpContext.Request.PathBase.Value + Constant.CHEMIN_IMG_PLANETE + x.NomFichier : ""
-          })
-          .Offset((_page - 1) * 12)
-          .Limit(12)
-          .ToArray();
+          var liste = requete
+               .Include(x => x.Systeme)
+               .Offset((_page - 1) * 12)
+               .Limit(12)
+               .ToList()
+               .Select(x => new PlaneteOrigineReponse
+               {
+                    Id = x.Id,
+                    Nom = x.Nom,
+                    Description = x.Description,
+                    EstPlaneteOrigine = x.EstPlaneteOrigine,
+                    Statut = x.Statut,
+                    IdSysteme = x.Systeme?.Id ?? 0,
+                    Appartenance = x.Appartenance,
+                    Type = x.Type,
+                    PositionX = x.PositionX,
+                    PositionY = x.PositionY,
+                    Densite = x.Densite,
+                    PeutReparerVaisseau = x.PeutReparerVaisseau,
+                    ListeIdVaisseauReparable = x.ListeIdVaisseauReparable ?? [],
+                    NomFichier = x.NomFichier != null ? _httpContext.Request.Scheme + "://" + _httpContext.Request.Host.Value + _httpContext.Request.PathBase.Value + Constant.CHEMIN_IMG_PLANETE + x.NomFichier : ""
+               })
+               .ToArray();
 
           return Results.Extensions.Ok(
                new PaginationReponse<PlaneteOrigineReponse>
@@ -127,8 +137,10 @@ public static class PlaneteOrigineRoute
         using var db = new LiteDatabase(Constant.BDD_NOM);
 
         var liste = db.GetCollection<PlaneteOrigine>().Query()
+            .Include(x => x.Systeme)
             .Where(x => x.Systeme.Id == _idSysteme)
             .OrderBy(x => x.Nom)
+            .ToList()
             .Select(x => new PlaneteOrigineReponse
             {
                 Id = x.Id,
@@ -139,10 +151,12 @@ public static class PlaneteOrigineRoute
                 PositionY = x.PositionY,
                 Appartenance = x.Appartenance,
                 Type = x.Type,
-                IdSysteme = x.Systeme.Id,
+                IdSysteme = x.Systeme?.Id ?? 0,
                 Densite = x.Densite,
                 EstPlaneteOrigine = x.EstPlaneteOrigine,
-                ListeOrbite = x.ListeOrbite,
+                PeutReparerVaisseau = x.PeutReparerVaisseau,
+                ListeIdVaisseauReparable = x.ListeIdVaisseauReparable ?? [],
+                ListeOrbite = x.ListeOrbite ?? [],
                 NomFichier = x.NomFichier != null ? _httpContext.Request.Scheme + "://" + _httpContext.Request.Host.Value + _httpContext.Request.PathBase.Value + Constant.CHEMIN_IMG_PLANETE + x.NomFichier : ""
             })
             .ToList();
@@ -181,6 +195,29 @@ public static class PlaneteOrigineRoute
         return Results.Extensions.Ok(requete, PlaneteOrigineLegerReponseContext.Default);
     }
 
+    static async Task<IResult> ListerReparationAsync()
+    {
+        using var db = new LiteDatabase(Constant.BDD_NOM);
+
+        var liste = db.GetCollection<PlaneteOrigine>()
+            .Include(x => x.Systeme)
+            .Query()
+            .Where(x => x.PeutReparerVaisseau)
+            .OrderBy(x => x.Nom)
+            .ToList()
+            .Select(x => new PlaneteReparationReponse
+            {
+                Id = x.Id,
+                Nom = x.Nom ?? "Astre sans nom",
+                IdSysteme = x.Systeme?.Id ?? 0,
+                NomSysteme = x.Systeme?.Nom ?? "",
+                ListeIdVaisseauReparable = x.ListeIdVaisseauReparable ?? []
+            })
+            .ToArray();
+
+        return Results.Extensions.Ok(liste, PlaneteOrigineReponseContext.Default);
+    }
+
     static async Task<IResult> ListerConnexionAsync()
     {
         using var db = new LiteDatabase(Constant.BDD_NOM);
@@ -216,6 +253,8 @@ public static class PlaneteOrigineRoute
             PositionX = _requete.PositionX,
             PositionY = _requete.PositionY,
             EstPlaneteOrigine = _requete.EstPlaneteOrigine,
+            PeutReparerVaisseau = _requete.PeutReparerVaisseau,
+            ListeIdVaisseauReparable = _requete.PeutReparerVaisseau ? [.. _requete.ListeIdVaisseauReparable] : [],
             Statut = _requete.Statut,
             Densite = _requete.Densite,
             Appartenance = _requete.Appartenance,
@@ -284,6 +323,8 @@ public static class PlaneteOrigineRoute
         string? nom = string.IsNullOrWhiteSpace(_requete.Nom) ? null : _requete.Nom.XSS();
         string? description = string.IsNullOrWhiteSpace(_requete.Description) ? null : _requete.Description.XSS();
 
+        var listeVaisseauReparable = _requete.PeutReparerVaisseau ? new List<int>(_requete.ListeIdVaisseauReparable) : new List<int>();
+
         var ok = db.GetCollection<PlaneteOrigine>().UpdateMany(_ => new()
         {
             Nom = nom,
@@ -295,7 +336,9 @@ public static class PlaneteOrigineRoute
             Type = _requete.Type,
             Densite = _requete.Densite,
             Appartenance = _requete.Appartenance,
-            EstPlaneteOrigine = _requete.EstPlaneteOrigine
+            EstPlaneteOrigine = _requete.EstPlaneteOrigine,
+            PeutReparerVaisseau = _requete.PeutReparerVaisseau,
+            ListeIdVaisseauReparable = listeVaisseauReparable
         }, x => x.Id == _idPlanete);
 
         return ok > 0 ? Results.NoContent() : Results.NotFound("La planète n'existe pas");

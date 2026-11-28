@@ -49,4 +49,14 @@ export class BoutiqueService
     {
         return this.http.delete<void>(`${this.BASE_API}/supprimer/${_idBoutique}`).pipe(takeUntilDestroyed(this.destroyRef));
     }
+
+    SupprimerTout(): Observable<void>
+    {
+        return this.http.delete<void>(`${this.BASE_API}/supprimer-tout`).pipe(takeUntilDestroyed(this.destroyRef));
+    }
+
+    SupprimerObjetPersonnage(_idPersonnage: number, _idBoutique: number): Observable<void>
+    {
+        return this.http.delete<void>(`${this.BASE_API}/supprimer-objet-personnage/${_idPersonnage}/${_idBoutique}`).pipe(takeUntilDestroyed(this.destroyRef));
+    }
 }

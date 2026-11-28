@@ -10,4 +10,5 @@ public sealed class Campagne
     public string Nom { get; set; } = null!;
     public string? Resumer { get; set; }
     public string? IntervalDate { get; set; }
+    public bool EstVerrouiller { get; set; }
 }

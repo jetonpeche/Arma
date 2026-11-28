@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using back.Extensions;
 using back.Models;
 using back.ModelsExport;
@@ -72,17 +72,7 @@ public static class AuthentificationRoute
           if (infoLogin.DroitGroupe is null)
                return Results.BadRequest("Vous n'avez aucun droit, contacter un administrateur");
 
-          var droitGroupe = new DroitGroupeReponse
-          { 
-               Id = infoLogin.DroitGroupe!.Id,
-               Nom = infoLogin.DroitGroupe.Nom,
-               EstDefaut = infoLogin.DroitGroupe.EstDefaut,
-               PeutModifierBanque = infoLogin.DroitGroupe.PeutModifierBanque,
-               PeutProposerLogistiqueMateriel = infoLogin.DroitGroupe.PeutProposerLogistiqueMateriel,
-               PeutAcheterLogistiqueMateriel = infoLogin.DroitGroupe.PeutAcheterLogistiqueMateriel,
-               PeutAcheterVaisseau = infoLogin.DroitGroupe.PeutAcheterVaisseau,
-               ListeDroit = infoLogin.DroitGroupe.ListeDroit.ToArray()
-          };
+          var droitGroupe = infoLogin.DroitGroupe.VersReponse();
 
           var retour = new ConnexionReponse
           {

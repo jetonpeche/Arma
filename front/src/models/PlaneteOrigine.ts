@@ -8,6 +8,8 @@ export type PlaneteOrigine =
     description: string | null,
     nomFichier: string,
     estPlaneteOrigine: boolean,
+    peutReparerVaisseau: boolean,
+    listeIdVaisseauReparable: number[],
     statut: EStatusPlanete,
     type: ETypePlanete,
     appartenance: EAppartenancePlanete,
@@ -53,6 +55,8 @@ export type PlaneteOrigineRequete =
     description: string | null,
     statut: EStatusPlanete,
     estPlaneteOrigine: boolean,
+    peutReparerVaisseau: boolean,
+    listeIdVaisseauReparable: number[],
     type: number,
     appartenance: number,
     densite: number,
@@ -62,3 +66,12 @@ export type PlaneteOrigineRequete =
 }
 
 export type PlaneteConnecterSupprimerRequete = Omit<PlaneteConnecter, "distance">;
+
+export type PlaneteReparation =
+{
+    id: number,
+    nom: string,
+    idSysteme: number,
+    nomSysteme: string,
+    listeIdVaisseauReparable: number[]
+}

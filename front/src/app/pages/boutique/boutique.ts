@@ -49,6 +49,7 @@ export class BoutiquePage implements OnInit
     private dialog = inject(MatDialog);
     private boutiqueServ = inject(BoutiqueService);
     private authServ = inject(AuthentificationService);
+    protected droitGroupe = this.authServ.droitGroupe;
     private dialogConfimationServ = inject(DialogConfirmationService);
 
     ngOnInit(): void
@@ -88,6 +89,27 @@ export class BoutiquePage implements OnInit
             {
                 if(retour)
                     this.Acheter(_boutique.id, _boutique.idPrix, _boutique.prix);
+            }
+        });
+    }
+
+    protected OuvrirModalConfirmationSupprimerObjet(_boutique: Boutique): void
+    {
+        this.dialogConfimationServ.Ouvrir(
+            `Supprimer ${_boutique.nom}`,
+            `Confirmez-vous la suppression de ${_boutique.nom} de l'inventaire de ce joueur ?`
+        ).subscribe({
+            next: (retour) =>
+            {
+                if (retour)
+                {
+                    this.boutiqueServ.SupprimerObjetPersonnage(this.idPersonnage(), _boutique.id).subscribe({
+                        next: () =>
+                        {
+                            this.listeBoutique.update(liste => liste.filter(x => x.id !== _boutique.id));
+                        }
+                    });
+                }
             }
         });
     }

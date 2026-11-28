@@ -33,6 +33,7 @@
     "@angular/router": "^21.2.23",
     "@jetonpeche/angular-mat-input": "^1.2.10",
     "@jetonpeche/angular-responsive": "^1.1.0",
+    "pixi.js": "^8.23.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

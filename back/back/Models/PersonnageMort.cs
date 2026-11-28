@@ -1,3 +1,4 @@
+using back.Enums;
 using LiteDB;
 
 namespace back.Models;
@@ -19,4 +20,9 @@ public sealed class PersonnageMort
     public string? NomGrade { get; set; }
 
     public string? NomSpecialite { get; set; }
+
+    [BsonRef]
+    public Campagne? Campagne { get; set; }
+
+    public EStatutDisparition Statut { get; set; } = EStatutDisparition.KIA;
 }

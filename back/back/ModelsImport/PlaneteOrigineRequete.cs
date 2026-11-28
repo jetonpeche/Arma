@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 
 namespace back.ModelsImport;
 
@@ -12,6 +12,8 @@ public sealed class PlaneteOrigineRequete
     public required int Appartenance { get; set; }
      public int Densite { get; set; }
      public required bool EstPlaneteOrigine { get; set; }
+     public bool PeutReparerVaisseau { get; set; }
+     public int[] ListeIdVaisseauReparable { get; set; } = [];
 
     public required decimal PositionX { get; set; }
     public required decimal PositionY { get; set; }

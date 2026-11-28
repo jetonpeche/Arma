@@ -1,4 +1,5 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatTabsModule } from '@angular/material/tabs';
 import { Personnage } from '@models/Personnage';
@@ -15,7 +16,7 @@ import { SnackBarService } from '@services/SnackBarService';
 
 @Component({
   selector: 'app-modal-information',
-  imports: [MatDialogModule, MatIconModule, MatTooltipModule, MatTabsModule, MatButtonModule, BoutiquePage],
+  imports: [MatDialogModule, MatIconModule, MatTooltipModule, MatTabsModule, MatButtonModule, BoutiquePage, FormsModule],
   templateUrl: './modal-information.html',
   styleUrl: './modal-information.scss',
 })
@@ -23,15 +24,42 @@ export class ModalInformation implements OnInit
 {
     protected droit: Droit;
     protected dialogData: Personnage = inject(MAT_DIALOG_DATA);
+    protected editionEtatService = signal<boolean>(false);
+    protected etatServiceEdition = signal<string>('');
+    protected sauvegardeEnCours = signal<boolean>(false);
 
     private authServ = inject(AuthentificationService);
     private personnageServ = inject(PersonnageService);
     private dialogConfirmationServ = inject(DialogConfirmationService);
     private snackBarServ = inject(SnackBarService);
+    protected droitGroupe = this.authServ.droitGroupe;
+    protected idPersonnageConnecte = this.authServ.RecupererIdPersonnage();
 
     ngOnInit(): void 
     {
         this.droit = this.authServ.RecupererDroit(EUrl.Personnage);
+    }
+
+    protected ActiverEditionEtatService(): void
+    {
+        this.etatServiceEdition.set(this.dialogData.etatService ?? '');
+        this.editionEtatService.set(true);
+    }
+
+    protected SauvegarderEtatService(): void
+    {
+        const texte = this.etatServiceEdition().trim() || null;
+        this.sauvegardeEnCours.set(true);
+        this.personnageServ.ModifierEtatService(texte).subscribe({
+            next: () =>
+            {
+                this.dialogData.etatService = texte;
+                this.editionEtatService.set(false);
+                this.sauvegardeEnCours.set(false);
+                this.snackBarServ.Ok("État de service mis à jour");
+            },
+            error: () => this.sauvegardeEnCours.set(false)
+        });
     }
 
     protected SupprimerMedaille(_medaille: any): void 

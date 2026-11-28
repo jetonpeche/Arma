@@ -4,13 +4,23 @@
         <div class="unsc-subtitle">// QUARTIER-MAÎTRE - REGISTRE DES RÉQUISITIONS TACTIQUES</div>
     </div>
 
-    @if (droit.peutEcrire) 
-    {
-        <button matButton="filled" (click)="OuvrirModalAjouterModifierBoutique()">
-            <mat-icon>add</mat-icon>
-            Nouvelle objet
-        </button>
-    }
+    <div class="header-actions">
+        @if (droit.peutEcrire) 
+        {
+            <button matButton="filled" (click)="OuvrirModalAjouterModifierBoutique()">
+                <mat-icon>add</mat-icon>
+                Nouvelle objet
+            </button>
+        }
+
+        @if ((droit.peutSupprimer || droitGroupe()?.peutReinitialiserBoutique) && dataSource().data.length > 0)
+        {
+            <button mat-flat-button color="warn" (click)="OuvrirModalConfirmationVider()">
+                <mat-icon>delete_sweep</mat-icon>
+                Vider la boutique
+            </button>
+        }
+    </div>
 </div>
 
 <div class="tactical-filters">

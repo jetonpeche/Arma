@@ -48,7 +48,7 @@
                             <div class="medal-wrapper">
                                 <img class="uniform-medal" [src]="medaille.urlImage" [matTooltip]="medaille.nom">
 
-                                @if(droit.peutSupprimer)
+                                @if(droit.peutSupprimer || droitGroupe()?.peutAttribuerMedaille)
                                 {
                                     <!-- Le bouton de suppression caché -->
                                     <div class="delete-medal-btn" (click)="SupprimerMedaille(medaille)" matTooltip="Révoquer cette décoration">
@@ -86,9 +86,26 @@
                             <span class="dot"></span>
                             <span class="dot"></span>
                             <span class="terminal-title">Rapport_Operationnel.log</span>
+                            @if((droitGroupe()?.peutModifierSonEtatService && dialogData.id === idPersonnageConnecte) && !editionEtatService())
+                            {
+                                <button mat-icon-button class="terminal-edit-btn" matTooltip="Modifier mon état de service" (click)="ActiverEditionEtatService()">
+                                    <mat-icon>edit</mat-icon>
+                                </button>
+                            }
                         </div>
                         <div class="terminal-body">
-                            <p>{{ dialogData.etatService || 'Aucune donnée de service disponible dans les archives.' }}</p>
+                            @if(editionEtatService())
+                            {
+                                <textarea class="terminal-textarea" [(ngModel)]="etatServiceEdition" rows="6"></textarea>
+                                <div class="terminal-actions">
+                                    <button mat-button (click)="editionEtatService.set(false)" [disabled]="sauvegardeEnCours()">Annuler</button>
+                                    <button mat-flat-button color="primary" (click)="SauvegarderEtatService()" [disabled]="sauvegardeEnCours()">Enregistrer</button>
+                                </div>
+                            }
+                            @else
+                            {
+                                <p>{{ dialogData.etatService || 'Aucune donnée de service disponible dans les archives.' }}</p>
+                            }
                         </div>
                     </div>
                 </div>

@@ -14,6 +14,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { FormationLeger } from '@models/Formation';
 import { FormationService } from '@services/FormationService';
 import { MatSelectModule } from '@angular/material/select';
+import { HistoriqueCampagneService } from '@services/HistoriqueCampagneService';
+import { Campagne } from '@models/Campagne';
+import { EStatutDisparition } from '@enums/EStatutDisparition';
 
 @Component({
   selector: 'app-ajouter-modifier-personnage',
@@ -32,6 +35,8 @@ export class AjouterModifierPersonnage implements OnInit
     protected dataSourcePlanete = signal<AutocompleteDataSource[]>([]);
     protected dataSourceSpecialite = signal<AutocompleteDataSource[]>([]);
     protected listeFormation = signal<FormationLeger[]>([]);
+    protected listeCampagne = signal<Campagne[]>([]);
+    protected readonly EStatutDisparition = EStatutDisparition;
 
     private matDialogData = inject<Personnage>(MAT_DIALOG_DATA);
     private gradeServ = inject(GradeService);
@@ -40,6 +45,7 @@ export class AjouterModifierPersonnage implements OnInit
     private personnageServ = inject(PersonnageService);
     private snackBarServ = inject(SnackBarService);
     private formationServ = inject(FormationService);
+    private historiqueCampagneServ = inject(HistoriqueCampagneService);
     private dialogRef = inject(MatDialogRef<AjouterModifierPersonnage>);
 
   ngOnInit(): void 
@@ -50,6 +56,10 @@ export class AjouterModifierPersonnage implements OnInit
     {
         this.ListerGrade();
         this.ListerFormationLeger();
+    }
+    else
+    {
+        this.ListerCampagne();
     }
 
     this.ListerPlanete();
@@ -109,6 +119,8 @@ export class AjouterModifierPersonnage implements OnInit
             this.form.removeControl("nbPointBoutique");
             this.form.addControl("elogeFunebre", new FormControl(null, [Validators.maxLength(1500)]));
             this.form.addControl("dateMort", new FormControl(null, [Validators.required]));
+            this.form.addControl("idCampagne", new FormControl<number | null>(null, [Validators.required]));
+            this.form.addControl("statut", new FormControl<EStatutDisparition>(EStatutDisparition.KIA, [Validators.required]));
         }
 
         if(this.modeMort)
@@ -198,6 +210,13 @@ export class AjouterModifierPersonnage implements OnInit
       {
         this.dataSourcePlanete.set(x.map(y => ({ value: y.id, display: y.nom })));
       }
+    });
+  }
+
+  private ListerCampagne(): void
+  {
+    this.historiqueCampagneServ.ListerCampagne().subscribe({
+      next: (x) => this.listeCampagne.set(x)
     });
   }
 

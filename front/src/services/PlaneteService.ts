@@ -3,7 +3,7 @@ import { DestroyRef, inject } from "@angular/core";
 import { Observable } from "rxjs";
 import { environment } from "../environements/environement";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { Orbite, PlaneteConnecter, PlaneteConnecterSupprimerRequete, PlaneteOrigine, PlaneteOrigineLeger, PlaneteOrigineRequete } from "@models/PlaneteOrigine";
+import { Orbite, PlaneteConnecter, PlaneteConnecterSupprimerRequete, PlaneteOrigine, PlaneteOrigineLeger, PlaneteOrigineRequete, PlaneteReparation } from "@models/PlaneteOrigine";
 import { SystemePositionRequete } from "@models/Systeme";
 import { Pagination } from "@models/Pagination";
 
@@ -36,6 +36,11 @@ export class PlaneteService
     ListerOrigine(): Observable<PlaneteOrigineLeger[]>
     {
         return this.http.get<PlaneteOrigineLeger[]>(`${this.BASE_API}/lister-origine`).pipe(takeUntilDestroyed(this.destroyRef));
+    }
+
+    ListerReparation(): Observable<PlaneteReparation[]>
+    {
+        return this.http.get<PlaneteReparation[]>(`${this.BASE_API}/lister-reparation`).pipe(takeUntilDestroyed(this.destroyRef));
     }
 
     ListerConnexion(): Observable<PlaneteConnecter[]>

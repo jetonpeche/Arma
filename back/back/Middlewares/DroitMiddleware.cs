@@ -62,11 +62,44 @@ public class DroitMiddleware : IEndpointFilter
                if(nomMapGroupe is "boutique")
                     return await next(context);
 
-               if (!droit.PeutLire)
+               if (nomMapGroupe is "medaille" && routeSplit.Length > 3 && routeSplit[3] == "lister-personnage" && droitGroupe.PeutAttribuerMedaille)
+                    return await next(context);
+
+               if (nomMapGroupe is "vaisseau" && droitGroupe.PeutGererFlotte && routeSplit.Length > 3 && (routeSplit[3].Contains("posseder") || routeSplit[3] == "lister-contenu-stockage" || routeSplit[3] == "lister"))
+                    return await next(context);
+
+               if (droit is not null && !droit.PeutLire)
                     return Results.Forbid();
           }
-          else if(verbeHttp == HttpMethods.Post || verbeHttp == HttpMethods.Put)
+          else if(verbeHttp == HttpMethods.Post || verbeHttp == HttpMethods.Put || verbeHttp == HttpMethods.Patch)
           {
+               if (nomMapGroupe == "upload-fichier" && droitGroupe.PeutModifierSaPhoto)
+                    return await next(context);
+
+               if (nomMapGroupe == "personnage" && routeSplit.Length > 3)
+               {
+                    if (routeSplit[3] == "modifier-etat-service")
+                         return (droitGroupe.PeutModifierSonEtatService || (droit?.PeutEcrire ?? false)) ? await next(context) : Results.Forbid();
+
+                    if (routeSplit[3] == "modifier-point")
+                         return (droitGroupe.PeutModifierPointBoutique || (droit?.PeutEcrire ?? false)) ? await next(context) : Results.Forbid();
+
+                    if (routeSplit[3] is "ajouter-mort" or "declarer-mort" or "modifier-mort")
+                         return (droitGroupe.PeutGererCimetiere || (droit?.PeutEcrire ?? false)) ? await next(context) : Results.Forbid();
+               }
+
+               if (nomMapGroupe == "medaille" && routeSplit.Length > 3 && routeSplit[3] == "attribuer")
+                    return (droitGroupe.PeutAttribuerMedaille || (droit?.PeutEcrire ?? false)) ? await next(context) : Results.Forbid();
+
+               if (nomMapGroupe == "historique-campagne" && routeSplit.Length > 3 && routeSplit[3] == "verrouiller-campagne")
+                    return (droitGroupe.PeutVerrouillerCampagne || (droit?.PeutEcrire ?? false)) ? await next(context) : Results.Forbid();
+
+               if (nomMapGroupe == "planete-origine" && droitGroupe.PeutEditerCarte)
+                    return await next(context);
+
+               if (nomMapGroupe == "vaisseau" && routeSplit.Length > 3 && (routeSplit[3].Contains("posseder") || routeSplit[3] == "modifier-reparation"))
+                    return (droitGroupe.PeutGererFlotte || (droit?.PeutEcrire ?? false)) ? await next(context) : Results.Forbid();
+
                if(nomMapGroupe == "proposition-achat" && routeSplit.Length > 3 && routeSplit[3] == "ajouter")
                {
                     if(!droitGroupe.PeutProposerLogistiqueMateriel)
@@ -104,7 +137,25 @@ public class DroitMiddleware : IEndpointFilter
           }
           else if(verbeHttp == HttpMethods.Delete)
           {
-               if (!droit!.PeutLire || !droit.PeutSupprimer)
+               if (nomMapGroupe == "personnage" && routeSplit.Length > 3)
+               {
+                    if (routeSplit[3] == "supprimer-medaille" && droitGroupe.PeutAttribuerMedaille)
+                         return await next(context);
+
+                    if (routeSplit[3] == "supprimer-mort" && droitGroupe.PeutGererCimetiere)
+                         return await next(context);
+               }
+
+               if (nomMapGroupe == "boutique" && routeSplit.Length > 3 && routeSplit[3] is "supprimer-tout" or "supprimer-objet-personnage" && droitGroupe.PeutReinitialiserBoutique)
+                    return await next(context);
+
+               if (nomMapGroupe == "planete-origine" && droitGroupe.PeutEditerCarte)
+                    return await next(context);
+
+               if (nomMapGroupe == "vaisseau" && routeSplit.Length > 3 && routeSplit[3] == "detruit" && droitGroupe.PeutGererFlotte)
+                    return await next(context);
+
+               if (droit is null || !droit.PeutLire || !droit.PeutSupprimer)
                     return Results.Forbid();
           }
 

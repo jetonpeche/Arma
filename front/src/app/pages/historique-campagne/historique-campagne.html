@@ -12,10 +12,13 @@
                 AJOUTER UNE CAMPAGNE
             </button>
 
-            <button matButton="filled" (click)="OuvriModalAjouterModifierHistoriqueCampagne()">
-                <mat-icon>add</mat-icon>
-                AJOUTER UN HISTORIQUE
-            </button>
+            @if(!campagneCourante()?.estVerrouiller)
+            {
+                <button matButton="filled" (click)="OuvriModalAjouterModifierHistoriqueCampagne()">
+                    <mat-icon>add</mat-icon>
+                    AJOUTER UN HISTORIQUE
+                </button>
+            }
         }
     </div>
 </div>
@@ -39,14 +42,23 @@
         @if(campagneCourante(); as camp) 
         {
             <div class="campaign-actions">
-                @if(droit?.peutEcrire) 
+                @if(droit?.peutEcrire || droitGroupe()?.peutVerrouillerCampagne) 
+                {
+                    <button matIconButton
+                            [matTooltip]="camp.estVerrouiller ? 'Déverrouiller cette campagne' : 'Verrouiller cette campagne'"
+                            (click)="VerrouillerCampagne(camp)">
+                        <mat-icon>{{ camp.estVerrouiller ? 'lock' : 'lock_open' }}</mat-icon>
+                    </button>
+                }
+
+                @if(droit?.peutEcrire && !camp.estVerrouiller) 
                 {
                     <button matIconButton matTooltip="Modifier cette campagne" (click)="OuvrirModalAjouterModifierCampagne(camp)">
                         <mat-icon>edit</mat-icon>
                     </button>
                 }
                 
-                @if(droit?.peutSupprimer) 
+                @if(droit?.peutSupprimer && !camp.estVerrouiller) 
                 {
                     <button matIconButton matTooltip="Supprimer cette campagne" (click)="OuvrirModalConfirmerSupprimerCampagne(camp)">
                         <mat-icon>delete</mat-icon>
@@ -68,6 +80,28 @@
                     <mat-icon>date_range</mat-icon>
                     {{ camp.intervalDate }}
                 </span>
+            }
+            @if(camp.estVerrouiller) {
+                <span class="c-locked">
+                    <mat-icon>lock</mat-icon>
+                    CAMPAGNE VERROUILLÉE
+                </span>
+            }
+            @if(listeMortCampagne().length > 0) {
+                <div class="campaign-casualties">
+                    <div class="casualties-title">
+                        <mat-icon>military_tech</mat-icon>
+                        <span>PERTES & DISPARUS ({{ listeMortCampagne().length }})</span>
+                    </div>
+                    <div class="casualties-list">
+                        @for (perso of listeMortCampagne(); track perso.id) {
+                            <span class="casualty-chip" [class.mia]="perso.statut === EStatutDisparition.MIA">
+                                <span class="casualty-status">{{ perso.statut === EStatutDisparition.MIA ? 'M.I.A' : 'K.I.A' }}</span>
+                                {{ perso.nomGrade ? perso.nomGrade + ' ' : '' }}{{ perso.nom }}
+                            </span>
+                        }
+                    </div>
+                </div>
             }
         </div>
     }
@@ -120,43 +154,107 @@
         <div class="dossier-body">
             <p class="campaign-report-text">{{ element.texte }}</p>
 
-            <jp-grid-container [gap]="16">     
-                @for (urlImg of element.listeUrlImage; track $index) 
-                {
-                    <jp-grid-element [colXs]="12" [colSm]="6" [colLg]="4">
-                        <div [class]="droitFichier?.peutEcrire ? 'parent' : 'parentPasDroitFichier'">
-                            <img [src]="urlImg" alt="Fichier reconnaissance de campagne">
-
-                            @if(droitFichier?.peutEcrire)
+            @if (element.listeUrlImage.length > 3)
+            {
+                <div class="unsc-carousel">
+                    <div class="carousel-viewport">
+                        <div class="carousel-track"
+                             [style.transform]="'translateX(-' + (GetCarouselIndex(element.id, element.listeUrlImage.length) * 100) + '%)'">
+                            @for (urlImg of element.listeUrlImage; track $index)
                             {
-                                <div class="enfant">
-                                    <jp-input-file-btn matMiniFab
-                                            icon="photo"
-                                            (fileChange)="UploadFichier(element.id, urlImg, $any($event))"            
-                                            accept=".png, .jpg, .webp, .jpeg" />
+                                <div class="carousel-slide">
+                                    <div [class]="droitFichier?.peutEcrire && !campagneCourante()?.estVerrouiller ? 'parent' : 'parentPasDroitFichier'">
+                                        <img [src]="urlImg" alt="Fichier reconnaissance de campagne">
 
-                                    <button matMiniFab (click)="OuvrirModalConfirmerSupprimerImage(element.id, urlImg)">
-                                        <mat-icon>delete</mat-icon>
-                                    </button>
+                                        @if(droitFichier?.peutEcrire && !campagneCourante()?.estVerrouiller)
+                                        {
+                                            <div class="enfant">
+                                                <jp-input-file-btn matMiniFab
+                                                        icon="photo"
+                                                        (fileChange)="UploadFichier(element.id, urlImg, $any($event))"
+                                                        accept=".png, .jpg, .webp, .jpeg" />
+
+                                                <button matMiniFab (click)="OuvrirModalConfirmerSupprimerImage(element.id, urlImg)">
+                                                    <mat-icon>delete</mat-icon>
+                                                </button>
+                                            </div>
+                                        }
+                                    </div>
                                 </div>
                             }
                         </div>
-                    </jp-grid-element>
-                }
-            </jp-grid-container>
+
+                        <button mat-icon-button class="carousel-nav prev"
+                                matTooltip="Image précédente"
+                                (click)="NaviguerCarousel(element.id, -1, element.listeUrlImage.length)">
+                            <mat-icon>chevron_left</mat-icon>
+                        </button>
+
+                        <button mat-icon-button class="carousel-nav next"
+                                matTooltip="Image suivante"
+                                (click)="NaviguerCarousel(element.id, 1, element.listeUrlImage.length)">
+                            <mat-icon>chevron_right</mat-icon>
+                        </button>
+                    </div>
+
+                    <div class="carousel-controls">
+                        <span class="carousel-counter">
+                            {{ GetCarouselIndex(element.id, element.listeUrlImage.length) + 1 }} / {{ element.listeUrlImage.length }}
+                        </span>
+                        <div class="carousel-dots">
+                            @for (urlImg of element.listeUrlImage; track $index)
+                            {
+                                <button type="button"
+                                        class="carousel-dot"
+                                        [class.active]="GetCarouselIndex(element.id, element.listeUrlImage.length) === $index"
+                                        (click)="SetCarouselIndex(element.id, $index)"
+                                        [attr.aria-label]="'Image ' + ($index + 1)">
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+            @else
+            {
+                <jp-grid-container [gap]="16">     
+                    @for (urlImg of element.listeUrlImage; track $index) 
+                    {
+                        <jp-grid-element [colXs]="12" [colSm]="6" [colLg]="4">
+                            <div [class]="droitFichier?.peutEcrire && !campagneCourante()?.estVerrouiller ? 'parent' : 'parentPasDroitFichier'">
+                                <img [src]="urlImg" alt="Fichier reconnaissance de campagne">
+
+                                @if(droitFichier?.peutEcrire && !campagneCourante()?.estVerrouiller)
+                                {
+                                    <div class="enfant">
+                                        <jp-input-file-btn matMiniFab
+                                                icon="photo"
+                                                (fileChange)="UploadFichier(element.id, urlImg, $any($event))"            
+                                                accept=".png, .jpg, .webp, .jpeg" />
+
+                                        <button matMiniFab (click)="OuvrirModalConfirmerSupprimerImage(element.id, urlImg)">
+                                            <mat-icon>delete</mat-icon>
+                                        </button>
+                                    </div>
+                                }
+                            </div>
+                        </jp-grid-element>
+                    }
+                </jp-grid-container>
+            }
         </div>
         
         <!-- ACTIONS (PIED DE DOSSIER) -->
         <div class="dossier-footer">
             <span class="spacer"></span>
-            @if(droit?.peutEcrire)
+            @if(droit?.peutEcrire && !campagneCourante()?.estVerrouiller)
             {
                 <button matButton="filled" (click)="OuvriModalAjouterModifierHistoriqueCampagne(element)">
                     <mat-icon>edit</mat-icon>
                     MODIFIER
                 </button>
             }
-            @if(droit?.peutSupprimer)
+            @if(droit?.peutSupprimer && !campagneCourante()?.estVerrouiller)
             {
                 <button matButton="filled" (click)="OuvrirModalConfirmerSupprimer(element)">
                     <mat-icon>delete</mat-icon>

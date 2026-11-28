@@ -73,6 +73,15 @@ export class AjouterModifierDroitGroupe implements OnInit
             peutProposerLogistiqueMateriel: new FormControl(this.matDialogData?.peutProposerLogistiqueMateriel ?? false),
             peutAcheterLogistiqueMateriel: new FormControl(this.matDialogData?.peutAcheterLogistiqueMateriel ?? false),
             peutAcheterVaisseau: new FormControl(this.matDialogData?.peutAcheterVaisseau ?? false),
+            peutModifierSaPhoto: new FormControl(this.matDialogData?.peutModifierSaPhoto ?? false),
+            peutModifierSonEtatService: new FormControl(this.matDialogData?.peutModifierSonEtatService ?? false),
+            peutModifierPointBoutique: new FormControl(this.matDialogData?.peutModifierPointBoutique ?? false),
+            peutAttribuerMedaille: new FormControl(this.matDialogData?.peutAttribuerMedaille ?? false),
+            peutGererCimetiere: new FormControl(this.matDialogData?.peutGererCimetiere ?? false),
+            peutVerrouillerCampagne: new FormControl(this.matDialogData?.peutVerrouillerCampagne ?? false),
+            peutEditerCarte: new FormControl(this.matDialogData?.peutEditerCarte ?? false),
+            peutGererFlotte: new FormControl(this.matDialogData?.peutGererFlotte ?? false),
+            peutReinitialiserBoutique: new FormControl(this.matDialogData?.peutReinitialiserBoutique ?? false),
             listeDroit: new FormArray([])
         });
 

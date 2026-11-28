@@ -1,3 +1,5 @@
+using back.Enums;
+
 namespace back.ModelsImport;
 
 public sealed class PersonnageMortRequete
@@ -14,6 +16,8 @@ public sealed class PersonnageMortRequete
     public bool EstFormateurSpecialite { get; set; }
     public bool FormationFaite { get; set; }
     public string? ElogeFunebre { get; set; }
+    public required int IdCampagne { get; set; }
+    public EStatutDisparition Statut { get; set; }
 }
 
 public sealed class PersonnageMort2Requete
@@ -25,4 +29,6 @@ public sealed class PersonnageMort2Requete
     public required string DateNaissance { get; set; }
     public required string DateMort { get; set; }
     public string? ElogeFunebre { get; set; }
+    public required int IdCampagne { get; set; }
+    public EStatutDisparition Statut { get; set; }
 }

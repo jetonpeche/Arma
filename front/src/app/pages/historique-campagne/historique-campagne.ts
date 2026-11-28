@@ -19,10 +19,14 @@ import { DecimalPipe, SlicePipe, UpperCasePipe } from '@angular/common';
 import { Campagne } from '@models/Campagne';
 import { MatSelectModule } from '@angular/material/select';
 import { AjouterModifierCampagne } from '@modals/ajouter-modifier-campagne/ajouter-modifier-campagne';
+import { PersonnageService } from '@services/PersonnageService';
+import { PersonnageMort } from '@models/PersonnageMort';
+import { EStatutDisparition } from '@enums/EStatutDisparition';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 @Component({
   selector: 'app-historique-campagne',
-  imports: [MatSelectModule, SlicePipe, DecimalPipe, UpperCasePipe, MatPaginatorModule, MatButtonModule, MatIconModule, MatCardModule, GridContainer, GridElement, InputFile],
+  imports: [MatTooltipModule, MatSelectModule, SlicePipe, DecimalPipe, UpperCasePipe, MatPaginatorModule, MatButtonModule, MatIconModule, MatCardModule, GridContainer, GridElement, InputFile],
   templateUrl: './historique-campagne.html',
   styleUrl: './historique-campagne.scss',
 })
@@ -36,9 +40,14 @@ export class HistoriqueCampagnePage implements OnInit
     protected nbElement = signal<number>(0);
     protected pageIndex = signal<number>(0);
     protected idCampagneSelectionnee = signal<number>(0);
+    protected listeMort = signal<PersonnageMort[]>([]);
+    protected carouselIndex = signal<Record<number, number>>({});
+    protected readonly EStatutDisparition = EStatutDisparition;
 
     private authServ = inject(AuthentificationService);
+    protected droitGroupe = this.authServ.droitGroupe;
     private histoCampagneServ = inject(HistoriqueCampagneService);
+    private personnageServ = inject(PersonnageService);
     private dialogConfirmationServ = inject(DialogConfirmationService);
     private fichierServ = inject(FichierService);
     private dialog = inject(MatDialog);
@@ -48,9 +57,14 @@ export class HistoriqueCampagnePage implements OnInit
         return this.listeCampagne().find(c => c.id == this.idCampagneSelectionnee()) || null;
     });
 
+    protected listeMortCampagne = computed(() => {
+        return this.listeMort().filter(x => x.idCampagne === this.idCampagneSelectionnee());
+    });
+
     ngOnInit(): void 
     {
         this.ListerCampagne();
+        this.ListerPersonnageMort();
 
         this.droit = this.authServ.RecupererDroit(EUrl.HistoriqueCampagne);
         this.droitFichier = this.authServ.RecupererDroit(EUrl.UploadFichier);
@@ -61,6 +75,16 @@ export class HistoriqueCampagnePage implements OnInit
         this.idCampagneSelectionnee.set(idCampagne);
         this.pageIndex.set(0);
         this.ListerHistorique(idCampagne, 1);
+    }
+
+    protected VerrouillerCampagne(_campagne: Campagne): void
+    {
+        this.histoCampagneServ.VerrouillerCampagne(_campagne.id).subscribe({
+            next: (estVerrouiller) =>
+            {
+                this.listeCampagne.update(x => x.map(c => c.id === _campagne.id ? { ...c, estVerrouiller } : c));
+            }
+        });
     }
 
     handlePageEvent(e: PageEvent): void
@@ -241,6 +265,37 @@ export class HistoriqueCampagnePage implements OnInit
                     this.ListerHistorique(retour[0].id, 1);
                 }
             }
+        });
+    }
+
+    protected GetCarouselIndex(_idHistorique: number, _total: number): number
+    {
+        if (_total <= 0)
+            return 0;
+
+        const idx = this.carouselIndex()[_idHistorique] ?? 0;
+        return Math.min(Math.max(idx, 0), _total - 1);
+    }
+
+    protected NaviguerCarousel(_idHistorique: number, _delta: number, _total: number): void
+    {
+        if (_total <= 0)
+            return;
+
+        const actuel = this.GetCarouselIndex(_idHistorique, _total);
+        const suivant = (actuel + _delta + _total) % _total;
+        this.carouselIndex.update(x => ({ ...x, [_idHistorique]: suivant }));
+    }
+
+    protected SetCarouselIndex(_idHistorique: number, _index: number): void
+    {
+        this.carouselIndex.update(x => ({ ...x, [_idHistorique]: _index }));
+    }
+
+    private ListerPersonnageMort(): void
+    {
+        this.personnageServ.ListerMort().subscribe({
+            next: (retour) => this.listeMort.set(retour)
         });
     }
 }

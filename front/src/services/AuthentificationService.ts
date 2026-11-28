@@ -64,4 +64,21 @@ export class AuthentificationService
         return (environment.utilisateur as Authentifier)
             .droit.listeDroit.find(x => _url.startsWith(x.routeGroupe, 1));
     }
+
+    RecupererIdPersonnage(): number
+    {
+        const jwt = (environment.utilisateur as Authentifier | undefined)?.jwt;
+        if (!jwt)
+            return 0;
+
+        try
+        {
+            const payload = JSON.parse(atob(jwt.split('.')[1]));
+            return Number(payload.id) || 0;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
 }

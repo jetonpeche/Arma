@@ -101,6 +101,12 @@
                                         matTooltip="Dépenser vos points"
                                         (clicked)="OuvrirModalConfirmationPayer(element)" />
                     }
+                    @else if(idPersonnage() > 0 && (droit?.peutSupprimer || droitGroupe()?.peutReinitialiserBoutique))
+                    {
+                        <button mat-button color="warn" (click)="OuvrirModalConfirmationSupprimerObjet(element)">
+                            <mat-icon>delete</mat-icon> SUPPRIMER
+                        </button>
+                    }
                     @else
                     {
                         <button mat-button disabled class="btn-owned">

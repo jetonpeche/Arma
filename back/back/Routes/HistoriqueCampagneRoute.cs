@@ -1,4 +1,4 @@
-﻿using back.Extensions;
+using back.Extensions;
 using back.Models;
 using back.ModelsExport;
 using back.ModelsImport;
@@ -24,6 +24,10 @@ public static class HistoriqueCampagneRoute
                .Produces<PaginationReponse<HistoriqueCampagneReponse>>()
                .AllowAnonymous();
 
+          builder.MapGet("lister-resume-planete", ListerResumePlaneteAsync)
+               .WithDescription("Lister le nombre de rapports par planète")
+               .AllowAnonymous();
+
           builder.MapPost("ajouter-historique", AjouterHistoriqueAsync)
                .WithDescription("Ajouter un historique de campagne")
                .ProducesBadRequest()
@@ -45,6 +49,11 @@ public static class HistoriqueCampagneRoute
                .ProducesNotFound()
                .ProducesBadRequest()
                .ProducesNoContent();
+
+        builder.MapPatch("verrouiller-campagne/{idCampagne:int}", VerrouillerCampagneAsync)
+               .WithDescription("Verrouiller ou déverrouiller une campagne")
+               .ProducesNotFound()
+               .Produces<bool>();
 
           builder.MapDelete("supprimer-image/{idHistoriqueCampagne:int}", SupprimerImageAsync)
                .WithDescription("Supprimer une image d'une campagne")
@@ -82,7 +91,8 @@ public static class HistoriqueCampagneRoute
                     x.Id,
                     x.Nom,
                     x.Resumer,
-                    x.IntervalDate
+                    x.IntervalDate,
+                    x.EstVerrouiller
                     })
                     .ToList();
 
@@ -94,6 +104,26 @@ public static class HistoriqueCampagneRoute
 
                return liste;
           });
+
+          return Results.Ok(liste);
+    }
+
+    static async Task<IResult> ListerResumePlaneteAsync()
+    {
+          using var db = new LiteDatabase(Constant.BDD_NOM);
+
+          var liste = db.GetCollection<HistoriqueCampagne>()
+               .Include(x => x.Planete)
+               .Query()
+               .Where(x => x.Planete != null)
+               .ToList()
+               .GroupBy(x => x.Planete!.Id)
+               .Select(g => new
+               {
+                    IdPlanete = g.Key,
+                    NbRapport = g.Count()
+               })
+               .ToArray();
 
           return Results.Ok(liste);
     }
@@ -187,8 +217,13 @@ public static class HistoriqueCampagneRoute
           if (!db.GetCollection<PlaneteOrigine>().Exists(x => x.Id == _requete.IdPlanete))
             return Results.BadRequest("La planete n'existe pas");
 
-          if (!db.GetCollection<Campagne>().Exists(x => x.Id == _requete.IdCampagne))
+          var campagne = db.GetCollection<Campagne>().FindById(_requete.IdCampagne);
+
+          if (campagne is null)
                return Results.BadRequest("La campagne n'existe pas");
+
+          if (campagne.EstVerrouiller)
+               return Results.BadRequest("La campagne est verrouillée");
 
         var id = db.GetCollection<HistoriqueCampagne>().Insert(new HistoriqueCampagne
           {
@@ -228,24 +263,45 @@ public static class HistoriqueCampagneRoute
 
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
-          var resumer = string.IsNullOrWhiteSpace(_requete.Resumer) ? null : _requete.Resumer?.XSS();
-          var IntervalDate = string.IsNullOrWhiteSpace(_requete.IntervalDate) ? null : _requete.IntervalDate?.XSS();
-          var nom = _requete.Nom.XSS();
+          var campagne = db.GetCollection<Campagne>().FindById(_idCampagne);
 
-          var nb = db.GetCollection<Campagne>().UpdateMany(x => new Campagne
-          {
-               Nom = nom,
-               Resumer = resumer,
-               IntervalDate = IntervalDate
-          }, x => x.Id == _idCampagne);
+          if (campagne is null)
+               return Results.NotFound("La campagne n'existe pas");
 
-          if (nb > 0)
-          {
-               _cache.Remove(NOM_CACHE_CAMPAGNE);
-               return Results.NoContent();
-          }
+          if (campagne.EstVerrouiller)
+               return Results.BadRequest("La campagne est verrouillée");
 
-          return Results.NotFound("La campa existe pas");
+          campagne.Nom = _requete.Nom.XSS();
+          campagne.Resumer = string.IsNullOrWhiteSpace(_requete.Resumer) ? null : _requete.Resumer?.XSS();
+          campagne.IntervalDate = string.IsNullOrWhiteSpace(_requete.IntervalDate) ? null : _requete.IntervalDate?.XSS();
+
+          db.GetCollection<Campagne>().Update(campagne);
+          _cache.Remove(NOM_CACHE_CAMPAGNE);
+
+          return Results.NoContent();
+    }
+
+    static async Task<IResult> VerrouillerCampagneAsync(
+          [FromServices] IMemoryCache _cache,
+          [FromRoute(Name = "idCampagne")] int _idCampagne
+    )
+    {
+          if (_idCampagne <= 0)
+               return Results.NotFound("La campagne n'existe pas");
+
+          using var db = new LiteDatabase(Constant.BDD_NOM);
+
+          var campagne = db.GetCollection<Campagne>().FindById(_idCampagne);
+
+          if (campagne is null)
+               return Results.NotFound("La campagne n'existe pas");
+
+          campagne.EstVerrouiller = !campagne.EstVerrouiller;
+          db.GetCollection<Campagne>().Update(campagne);
+
+          _cache.Remove(NOM_CACHE_CAMPAGNE);
+
+          return Results.Ok(campagne.EstVerrouiller);
     }
 
     static async Task<IResult> ModifierHistoriqueAsync(
@@ -265,8 +321,13 @@ public static class HistoriqueCampagneRoute
           if (!db.GetCollection<PlaneteOrigine>().Exists(x => x.Id == _requete.IdPlanete))
                return Results.BadRequest("La planete n'existe pas");
 
-          if (!db.GetCollection<Campagne>().Exists(x => x.Id == _requete.IdCampagne))
+          var campagne = db.GetCollection<Campagne>().FindById(_requete.IdCampagne);
+
+          if (campagne is null)
                return Results.BadRequest("La campagne n'existe pas");
+
+          if (campagne.EstVerrouiller)
+               return Results.BadRequest("La campagne est verrouillée");
 
         var id = db.GetCollection<HistoriqueCampagne>().UpdateMany(_ => new HistoriqueCampagne
           {
@@ -303,11 +364,15 @@ public static class HistoriqueCampagneRoute
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
           var historiqueCampagne = db.GetCollection<HistoriqueCampagne>().Query()
+               .Include(x => x.Campagne)
                .Where(x => x.Id == _idHistoriqueCampagne)
                .FirstOrDefault();
 
           if(historiqueCampagne is null)
                return Results.NotFound("La campagne n'existe pas");
+
+          if (historiqueCampagne.Campagne?.EstVerrouiller == true)
+               return Results.BadRequest("La campagne est verrouillée");
 
           var nomFichier = historiqueCampagne.ListeNomFichier
                .FirstOrDefault(x => x.Equals(_nomFichier.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -333,9 +398,17 @@ public static class HistoriqueCampagneRoute
 
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
-          var listeNomFichier = db.GetCollection<HistoriqueCampagne>().Query()
-               .Where(x => x.Id == _idHistoriqueCampagne)
-               .FirstOrDefault()?.ListeNomFichier ?? [];
+          var historique = db.GetCollection<HistoriqueCampagne>()
+               .Include(x => x.Campagne)
+               .FindById(_idHistoriqueCampagne);
+
+          if (historique is null)
+               return Results.NotFound();
+
+          if (historique.Campagne?.EstVerrouiller == true)
+               return Results.BadRequest("La campagne est verrouillée");
+
+          var listeNomFichier = historique.ListeNomFichier ?? [];
 
           var ok = db.GetCollection<HistoriqueCampagne>().Delete(_idHistoriqueCampagne);
 
@@ -357,6 +430,14 @@ public static class HistoriqueCampagneRoute
                return Results.NotFound("La campagne existe pas");
 
           using var db = new LiteDatabase(Constant.BDD_NOM);
+
+          var campagne = db.GetCollection<Campagne>().FindById(_idCampagne);
+
+          if (campagne is null)
+               return Results.NotFound("La campagne n'existe pas");
+
+          if (campagne.EstVerrouiller)
+               return Results.BadRequest("La campagne est verrouillée");
 
           var listeHistoriqueCampagne = db.GetCollection<HistoriqueCampagne>()
                .Query()

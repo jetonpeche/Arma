@@ -1,10 +1,15 @@
 export type VaisseauPosseder =
 {
     id: number,
+    idVaisseau: number,
     nomVaisseau: string,
     nomCommandant: string | null,
     nomVaisseauAlias: string | null,
     information: string | null,
+    idPlaneteReparation: number | null,
+    nomPlaneteReparation: string | null,
+    idSystemeReparation: number | null,
+    nomSystemeReparation: string | null,
     equipage: VaisseauPossederEquipage,
     listeArmement: VaisseauPossederArmement[],
     listeStockage: VaisseauPossederStockage[],
@@ -16,7 +21,8 @@ export type VaisseauPossederEquipage =
     nbPlacePassagerMax: number,
     nbPlaceMarinesMax: number,
     nbPlaceMarines: number,
-    nbPlacePassager: number
+    nbPlacePassager: number,
+    idPlaneteReparation?: number | null
 }
 
 export type VaisseauPossederAeronef =
@@ -101,5 +107,6 @@ export type VaisseauPossederRequete =
     nomCommandant: string | null,
     information: string | null,
     nbPlaceMarines: number,
-    nbPlacePassager: number
+    nbPlacePassager: number,
+    idPlaneteReparation?: number | null
 }
