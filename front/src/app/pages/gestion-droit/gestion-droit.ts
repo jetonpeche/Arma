@@ -1,11 +1,12 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { MatIcon } from "@angular/material/icon";
 import { EUrl } from '@enums/EUrl';
 import { Droit, DroitGroupe } from '@models/DroitGroupe';
 import { AuthentificationService } from '@services/AuthentificationService';
-import { MatListModule } from '@angular/material/list';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDividerModule } from '@angular/material/divider';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { DroitGroupeService } from '@services/DroitGroupeService';
 import { DialogConfirmationService } from '@services/DialogConfirmationService';
 import { SnackBarService } from '@services/SnackBarService';
@@ -17,7 +18,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 
 @Component({
   selector: 'app-gestion-droit',
-  imports: [MatListModule, MatTooltipModule, MatDividerModule, MatIcon, MatButtonModule, ButtonLoader],
+  imports: [FormsModule, MatFormFieldModule, MatInputModule, MatTooltipModule, MatIcon, MatButtonModule, ButtonLoader],
   templateUrl: './gestion-droit.html',
   styleUrl: './gestion-droit.scss',
 })
@@ -25,7 +26,18 @@ export class GestionDroitPage implements OnInit
 {
     protected droit: Droit;
     protected listeDroitGroupe = signal<DroitGroupe[]>([]);
+    protected recherche = signal<string>('');
     protected btnClick = signal<boolean>(false);
+
+    protected listeFiltree = computed(() =>
+    {
+        const terme = this.recherche().toLowerCase().trim();
+        const liste = this.listeDroitGroupe();
+        const filtree = terme ? liste.filter(g => g.nom.toLowerCase().includes(terme)) : liste;
+        return [...filtree].sort((a, b) => Number(b.estDefaut) - Number(a.estDefaut) || a.nom.localeCompare(b.nom));
+    });
+
+    protected groupeDefautNom = computed(() => this.listeDroitGroupe().find(x => x.estDefaut)?.nom ?? 'Aucun');
 
     private dialog = inject(MatDialog);
     private droitGroupeServ = inject(DroitGroupeService);
@@ -117,5 +129,32 @@ export class GestionDroitPage implements OnInit
                 this.listeDroitGroupe.set(retour);
             }
         });
+    }
+
+    protected RecupererBadgesSpeciaux(_groupe: DroitGroupe): string[]
+    {
+        const badges: string[] = [];
+        if (_groupe.peutVoirLogs) badges.push('Journaux');
+        if (_groupe.peutModifierBanque) badges.push('Banque');
+        if (_groupe.peutAcheterVaisseau) badges.push('Achat Vaisseau');
+        if (_groupe.peutAcheterLogistiqueMateriel) badges.push('Achat Log.');
+        if (_groupe.peutProposerLogistiqueMateriel) badges.push('Prop. Log.');
+        if (_groupe.peutModifierPointBoutique) badges.push('Pts Boutique');
+        if (_groupe.peutAttribuerMedaille) badges.push('Médailles');
+        if (_groupe.peutGererCimetiere) badges.push('Cimetière');
+        if (_groupe.peutVerrouillerCampagne) badges.push('Verr. Campagne');
+        if (_groupe.peutEditerCarte) badges.push('Édition Carte');
+        if (_groupe.peutGererFlotte) badges.push('Flotte');
+        if (_groupe.peutReinitialiserBoutique) badges.push('Reset Boutique');
+        if (_groupe.peutModifierSaPhoto) badges.push('Photo Perso');
+        if (_groupe.peutModifierSonEtatService) badges.push('État Service');
+        return badges;
+    }
+
+    protected CompterModules(_groupe: DroitGroupe, _type: 'lecture' | 'ecriture' | 'suppression'): number
+    {
+        if (_type === 'lecture') return _groupe.listeDroit.filter(d => d.peutLire).length;
+        if (_type === 'ecriture') return _groupe.listeDroit.filter(d => d.peutEcrire).length;
+        return _groupe.listeDroit.filter(d => d.peutSupprimer).length;
     }
 }

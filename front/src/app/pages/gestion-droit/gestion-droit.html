@@ -5,63 +5,132 @@
     </div>
 
     <div class="header-actions">
-    @if(droit.peutEcrire)
-    {
-        <button mat-flat-button (click)="OuvrirModalAjouterModifierDroitGroupe()">
-            <mat-icon>add</mat-icon>
-            NOUVEAU GROUPE
-        </button>
+        @if(droit.peutEcrire)
+        {
+            <button matButton="filled" (click)="OuvrirModalAjouterModifierDroitGroupe()">
+                <mat-icon>add_moderator</mat-icon>
+                NOUVEAU GROUPE
+            </button>
 
-        <button mat-flat-button (click)="OuvrirModalDroitGroupePersonnage()">
-            <mat-icon>edit</mat-icon>
-            GESTION ACCÈS
-        </button>
-    }
+            <button matButton="filled" (click)="OuvrirModalDroitGroupePersonnage()">
+                <mat-icon>manage_accounts</mat-icon>
+                AFFECTER AUX OPÉRATEURS
+            </button>
+        }
     </div>
 </div>
 
-<div class="tactical-list-container">
-    <mat-list role="list">
-        @for (element of listeDroitGroupe(); track element.id; let last = $last) 
-        {
-            <mat-list-item role="listitem" class="tactical-list-item">
-                <div class="item-content">
-                    
-                    <div class="group-info">
-                        <span class="group-name">{{ element.nom }}</span>
-                        
-                        @if (element.estDefaut)
-                         {
-                            <span class="unsc-badge badge-secondary" matTooltip="Niveau d'accréditation initial">STANDARD</span>
-                        }
+<!-- BARRE D'OUTILS & TÉLÉMÉTRIE -->
+<div class="habilitations-toolbar">
+    <mat-form-field class="search-field">
+        <mat-label>Filtrer les groupes d'habilitation...</mat-label>
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput type="search" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)">
+    </mat-form-field>
+
+    <div class="toolbar-stats">
+        <span class="stat-badge">
+            <mat-icon>shield</mat-icon>
+            {{ listeDroitGroupe().length }} GROUPE(S)
+        </span>
+        <span class="stat-badge default-badge">
+            <mat-icon>verified_user</mat-icon>
+            DÉFAUT : {{ groupeDefautNom() }}
+        </span>
+    </div>
+</div>
+
+<!-- GRILLE DES GROUPES D'HABILITATION -->
+<div class="clearance-grid">
+    @for (element of listeFiltree(); track element.id)
+    {
+        <div class="clearance-card" [class.is-default]="element.estDefaut">
+            <div class="card-top-bar">
+                <span class="clearance-code">
+                    <mat-icon>security</mat-icon>
+                    ACCRÉDITATION #{{ element.id }}
+                </span>
+
+                @if (element.estDefaut)
+                {
+                    <span class="default-tag" matTooltip="Niveau d'accréditation attribué aux nouvelles recrues">
+                        <mat-icon>verified_user</mat-icon>
+                        STANDARD
+                    </span>
+                }
+            </div>
+
+            <div class="card-body">
+                <h2 class="group-title">{{ element.nom }}</h2>
+
+                <div class="modules-summary">
+                    <div class="summary-chip">
+                        <span class="chip-val">{{ CompterModules(element, 'lecture') }}</span>
+                        <span class="chip-lbl">LECTURE</span>
                     </div>
-
-                    <div class="item-actions">
-                        @if (droit.peutEcrire)
-                        {
-                            @if (!element.estDefaut) 
-                            {
-                                <button matMiniFab matTooltip="Définir comme accréditation par défaut" (click)="DefinirCommeDefaut(element)">
-                                    <mat-icon>verified_user</mat-icon>
-                                </button>
-                            }
-
-                            <button matMiniFab (click)="OuvrirModalAjouterModifierDroitGroupe(element)">
-                                <mat-icon>edit</mat-icon>
-                            </button>
-                        }
-
-                        @if (droit.peutSupprimer) 
-                        {
-                            <jp-button-loader matMiniFab
-                                            [loading]="btnClick()"
-                                            icon="delete"
-                                            (clicked)="OurvrirModalConfirmationSupprimer(element)" />
-                        }
+                    <div class="summary-chip write">
+                        <span class="chip-val">{{ CompterModules(element, 'ecriture') }}</span>
+                        <span class="chip-lbl">ÉCRITURE</span>
+                    </div>
+                    <div class="summary-chip delete">
+                        <span class="chip-val">{{ CompterModules(element, 'suppression') }}</span>
+                        <span class="chip-lbl">SUPPR.</span>
                     </div>
                 </div>
-            </mat-list-item>
-            @if (!last) { <mat-divider></mat-divider> }
-        }
-    </mat-list>
+
+                @let badges = RecupererBadgesSpeciaux(element);
+                <div class="special-perms">
+                    <div class="perms-label">PRIVILÈGES SPÉCIAUX ({{ badges.length }})</div>
+                    @if (badges.length > 0)
+                    {
+                        <div class="perms-chips">
+                            @for (b of badges; track b)
+                            {
+                                <span class="perm-chip">{{ b }}</span>
+                            }
+                        </div>
+                    }
+                    @else
+                    {
+                        <span class="no-special">Accès standard uniquement</span>
+                    }
+                </div>
+            </div>
+
+            <div class="card-actions">
+                @if (droit.peutEcrire)
+                {
+                    @if (!element.estDefaut)
+                    {
+                        <button mat-button class="btn-action" matTooltip="Définir par défaut" (click)="DefinirCommeDefaut(element)">
+                            <mat-icon>verified_user</mat-icon>
+                            DÉFAUT
+                        </button>
+                    }
+
+                    <button mat-button class="btn-action primary" (click)="OuvrirModalAjouterModifierDroitGroupe(element)">
+                        <mat-icon>edit</mat-icon>
+                        CONFIGURER
+                    </button>
+                }
+
+                @if (droit.peutSupprimer)
+                {
+                    <jp-button-loader matIconButton
+                                      class="btn-delete"
+                                      matTooltip="Supprimer le groupe"
+                                      [loading]="btnClick()"
+                                      icon="delete_forever"
+                                      (clicked)="OurvrirModalConfirmationSupprimer(element)" />
+                }
+            </div>
+        </div>
+    }
+    @empty
+    {
+        <div class="empty-clearances">
+            <mat-icon>gpp_bad</mat-icon>
+            <p>// Aucun groupe d'habilitation trouvé.</p>
+        </div>
+    }
 </div>
