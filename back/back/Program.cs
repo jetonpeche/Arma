@@ -83,23 +83,6 @@ using (var db = new LiteDatabase(Constant.BDD_NOM))
 
      if (banque is null)
         db.GetCollection<Banque>().Insert(new Banque { Id = 1, Argent = 0 });
-
-    var session = db.GetCollection<CombatSession>().FindOne(x => x.Id == 1);
-
-    if (session is null)
-    {
-        session = new CombatSession
-        {
-            Hauteur = 0,
-            Largeur = 0,
-            NomPartie = "Bataille spatiale",
-            ListeDecorSurCarte = [],
-            ListePionSurCarte = [],
-            NomImageCarte = ""
-        };
-        
-        db.GetCollection<CombatSession>().Insert(session);
-    }
 }
 
 app.Run();

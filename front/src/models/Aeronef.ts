@@ -5,10 +5,7 @@ export type Aeronef =
     role: string,
     description: string | null,
     prix: number,
-    urlImage: string,
-    urlImageSprite: string,
-    rayonDeplacement: number,
-    rotationMaxDegres: number
+    urlImage: string
 }
 
 export type AeronefLeger =

@@ -10,7 +10,5 @@ export enum ETypeRessource
     Planete,
     Specialite,
     Aeronef,
-    Orbat,
-    VaisseauSprite,
-    AeronefSprite
+    Orbat
 }

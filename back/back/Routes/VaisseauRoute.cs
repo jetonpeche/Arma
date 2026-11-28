@@ -1,4 +1,4 @@
-﻿using back.Enums;
+using back.Enums;
 using back.Extensions;
 using back.Models;
 using back.ModelsExport;
@@ -101,11 +101,8 @@ public static class VaisseauRoute
                     CapaciteSpeciale = x.CapaciteSpeciale,
                     Blindage = x.Blindage,
                     Vitesse = x.Vitesse,
-                    RayonDeplacement = x.RayonDeplacement,
-                    RotationMaxDegres = x.RotationMaxDegres,
                     BloquerAchat = x.BloquerAchat,
                     NomFichier = x.NomFichier != null ? _httpContext.Request.Scheme + "://" + _httpContext.Request.Host.Value + _httpContext.Request.PathBase.Value + Constant.CHEMIN_IMG_VAISSEAU + x.NomFichier : "",
-                    NomFichierSprite = x.NomFichierSprite != null ? _httpContext.Request.Scheme + "://" + _httpContext.Request.Host.Value + _httpContext.Request.PathBase.Value + Constant.CHEMIN_IMG_VAISSEAU + x.NomFichierSprite : "",
                     Equipage = new ()
                     {
                          NbPlaceMarines = x.Equipage.NbPlaceMarines,
@@ -229,9 +226,6 @@ public static class VaisseauRoute
                     {
                          Id = x.Id,
                          Information = x.Information,
-                         RayonDeplacement = x.Vaisseau.RayonDeplacement,
-                         RotationMaxDegres = x.Vaisseau.RotationMaxDegres,
-                         NomFichierSprite = x.Vaisseau.NomFichierSprite,
                          EstEpave = x.EstEpave,
                          NombreBataillesSurvecue = x.NombreBataillesSurvecue,
                          NombreVaisseauDetruit = x.NombreVaisseauDetruit,
@@ -262,11 +256,7 @@ public static class VaisseauRoute
                                    EstUsageUnique = y.EstUsageUnique,
                                    MunitionInfini = y.MunitionInfini,
                                    NbTourReload = y.NbTourReload,
-                                   NbNombreReloadParNbTour = y.NbNombreReloadParNbTour,
-                                   AngleOffsetDegres = y.AngleOffsetDegres,
-                                   AngleOuvertureDegres = y.AngleOuvertureDegres,
-                                   PorteeMaximale = y.PorteeMaximale,
-                                   PorteeMinimale = y.PorteeMinimale
+                                   NbNombreReloadParNbTour = y.NbNombreReloadParNbTour
                               };
                          })],
                          ListeStockage = [.. x.Vaisseau.ListeStockage.Select(y => 
@@ -521,8 +511,6 @@ public static class VaisseauRoute
                Prix = _requete.Prix,
                Stock = 0,
                BloquerAchat = _requete.BloquerAchat,
-               RayonDeplacement = _requete.RayonDeplacement,
-               RotationMaxDegres = _requete.RotationMaxDegres,
                ListeAeronef = [.. _requete.ListeAeronef.Select(x => new VaisseauAeronef
                {
                     Aeronef = new() { Id = x.Id },
@@ -888,8 +876,6 @@ public static class VaisseauRoute
           vaisseau.CapaciteSpeciale = string.IsNullOrWhiteSpace(_requete.CapaciteSpeciale) ? null : _requete.CapaciteSpeciale.XSS();
           vaisseau.Equipage.NbPlaceMarines = _requete.Equipage.NbPlaceMarines;
           vaisseau.Equipage.NbPlacePassager = _requete.Equipage.NbPlacePassager;
-          vaisseau.RayonDeplacement = _requete.RayonDeplacement;
-          vaisseau.RotationMaxDegres = _requete.RotationMaxDegres;
 
           if (_requete.ListeIdVaisseauEnfant.Length > 0)
           {

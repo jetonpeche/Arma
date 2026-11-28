@@ -1,4 +1,4 @@
-﻿using back.Middlewares;
+using back.Middlewares;
 using back.Routes;
 
 namespace back.Extensions;
@@ -17,7 +17,6 @@ public static class WebApplicationExtension
           mapGroupe.MapGroup("planete-origine").AjouterRoutePlaneteOrigine();
           mapGroupe.MapGroup("systeme").AjouterRouteSysteme();
           mapGroupe.MapGroup("secteur").AjouterRouteSecteur();
-          mapGroupe.MapGroup("session").AjouterRouteSession();
           mapGroupe.MapGroup("specialite").AjouterRouteSpecialite();
           mapGroupe.MapGroup("upload-fichier").AjouterRouteFichier();
           mapGroupe .MapGroup("boutique").AjouterRouteBoutique();

@@ -56,8 +56,7 @@ public static class AeronefRoute
                 Prix = x.Prix,
                 Role = x.Role,
                 Description = x.Description,
-                UrlImage = x.NomImage != null ? baseUrl + x.NomImage : "",
-                UrlImageSprite = x.NomFichierSprite != null ? baseUrl + x.NomFichierSprite : ""
+                UrlImage = x.NomImage != null ? baseUrl + x.NomImage : ""
             }).ToArray();
 
         return Results.Extensions.Ok(liste, AeronefReponseContext.Default);

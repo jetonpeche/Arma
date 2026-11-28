@@ -1,4 +1,4 @@
-﻿
+
 using back.Extensions;
 using back.Models;
 using LiteDB;
@@ -20,7 +20,7 @@ public class DroitMiddleware : IEndpointFilter
           string nomMapGroupe = routeSplit[2];
           string verbeHttp = context.HttpContext.Request.Method;
 
-          if (nomMapGroupe is "test" or "bot-discord" or "session")
+          if (nomMapGroupe is "test" or "bot-discord")
                return await next(context);
 
           if (verbeHttp == HttpMethods.Get)

@@ -1,4 +1,4 @@
-﻿using back.Enums;
+using back.Enums;
 using LiteDB;
 
 namespace back.Models;
@@ -13,7 +13,6 @@ public sealed class Vaisseau
      public string Role { get; set; } = null!;
      public string? CapaciteSpeciale { get; set; }
      public string? NomFichier { get; set; }
-     public string? NomFichierSprite { get; set; }
     public bool BloquerAchat { get; set; }
     public bool EstSupprimer { get; set; }
 
@@ -33,8 +32,6 @@ public sealed class Vaisseau
 
     public string Vitesse { get; set; } = null!;
 
-     public int RayonDeplacement { get; set; }
-     public int RotationMaxDegres { get; set; }
      public string Blindage { get; set; } = null!;
 }
 

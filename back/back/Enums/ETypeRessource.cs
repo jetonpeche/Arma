@@ -1,4 +1,4 @@
-﻿namespace back.Enums;
+namespace back.Enums;
 
 public enum ETypeRessource
 {
@@ -12,7 +12,5 @@ public enum ETypeRessource
      Planete,
     Specialite,
     Aeronef,
-    Orbat,
-    VaisseauSprite,
-    AeronefSprite
+    Orbat
 }

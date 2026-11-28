@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 using back.Enums;
 using back.Models;
 
@@ -13,8 +13,6 @@ public sealed class VaisseauRequete
      public required string Blindage { get; set; }
      public string? CapaciteSpeciale { get; set; }
      public bool BloquerAchat { get; set; }
-     public int RayonDeplacement { get; set; }
-     public int RotationMaxDegres { get; set; }
      public required EquipageVaisseau Equipage { get; set; }
      public required ArmementVaisseauRequete[] ListeArmement { get; set; }
     public required StockageVaisseauRequete[] ListeStockage { get; set; }

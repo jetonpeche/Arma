@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 using back.Enums;
 
 namespace back.ModelsExport;
@@ -11,7 +11,6 @@ public sealed class VaisseauReponse
      public required int Stock { get; set; }
      public required string Role { get; set; }
      public required string? NomFichier { get; set; }
-     public required string? NomFichierSprite { get; set; }
      public required string? CapaciteSpeciale { get; set; }
      public required bool BloquerAchat { get; set; }
 
@@ -24,8 +23,6 @@ public sealed class VaisseauReponse
 
      public string Vitesse { get; set; } = null!;
      public string Blindage { get; set; } = null!;
-     public required int RayonDeplacement { get; set; }
-     public required int RotationMaxDegres { get; set; }
 }
 
 public sealed class VaisseauModuleReponse

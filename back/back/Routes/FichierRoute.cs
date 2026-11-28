@@ -1,4 +1,4 @@
-﻿using back.Enums;
+using back.Enums;
 using back.Extensions;
 using back.Models;
 using back.ModelsImport;
@@ -96,17 +96,6 @@ public static class FichierRoute
                     );
 
                     return Results.Ok(ConstruireUrlFichier(_httpContext, Constant.CHEMIN_IMG_VAISSEAU + nouveauNomFichierVaisseau));
-                
-               case ETypeRessource.VaisseauSprite:
-                    var nouveauNomFichierVaisseauSprite = await UploadAsync<Vaisseau>(
-                         _requete.idRessource,
-                         _requete.Fichier,
-                         Constant.CHEMIN_IMG_VAISSEAU,
-                         (x) => x.NomFichierSprite,
-                         (x, s) => x.NomFichierSprite = s
-                    );
-
-                    return Results.Ok(ConstruireUrlFichier(_httpContext, Constant.CHEMIN_IMG_VAISSEAU + nouveauNomFichierVaisseauSprite));
 
                case ETypeRessource.Medaille:
                     var nouveauNomFichierMedaille = await UploadAsync<Medaille>(
@@ -171,17 +160,6 @@ public static class FichierRoute
                     );
 
                     return Results.Ok(ConstruireUrlFichier(_httpContext, Constant.CHEMIN_IMG_AERONEF + nouveauNomFichierAeronef));
-
-               case ETypeRessource.AeronefSprite:
-                    var nouveauNomFichierAeronefSprite = await UploadAsync<Aeronef>(
-                         _requete.idRessource,
-                         _requete.Fichier,
-                         Constant.CHEMIN_IMG_AERONEF,
-                         (x) => x.NomFichierSprite,
-                         (x, s) => x.NomFichierSprite = s
-                    );
-
-                    return Results.Ok(ConstruireUrlFichier(_httpContext, Constant.CHEMIN_IMG_AERONEF + nouveauNomFichierAeronefSprite));
                 
                case ETypeRessource.Orbat:
                     var nouveauNomFichierOrbat = await UploadAsync<Orbat>(
