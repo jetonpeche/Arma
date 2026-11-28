@@ -1,0 +1,186 @@
+.memorial-dialog {
+    position: relative;
+    overflow: hidden;
+
+    .hazard-stripe {
+        height: 6px;
+        width: 100%;
+        background: repeating-linear-gradient(
+            -45deg,
+            var(--mat-sys-error),
+            var(--mat-sys-error) 10px,
+            #111 10px,
+            #111 20px
+        );
+    }
+
+    .kia-stamp {
+        position: absolute;
+        top: 16px;
+        right: 18px;
+        font-family: 'Courier New', Courier, monospace;
+        font-weight: 900;
+        font-size: 1.5rem;
+        letter-spacing: 3px;
+        color: var(--mat-sys-error);
+        border: 2px solid var(--mat-sys-error);
+        padding: 2px 10px;
+        transform: rotate(-8deg);
+        opacity: 0.75;
+        pointer-events: none;
+    }
+
+    .marine-card-header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 18px 24px 12px 24px;
+        margin: 0;
+
+        .dog-tag-wrapper {
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: color-mix(in srgb, var(--mat-sys-error) 15%, transparent);
+            border: 1px solid color-mix(in srgb, var(--mat-sys-error) 40%, transparent);
+            color: var(--mat-sys-error);
+        }
+
+        .title-wrapper {
+            .char-name {
+                font-family: 'Courier New', Courier, monospace;
+                font-weight: 900;
+                font-size: 1.25rem;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+            }
+            .char-subtitle {
+                font-size: 0.85rem;
+                opacity: 0.8;
+            }
+        }
+    }
+
+    .marine-card-content {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding-top: 8px;
+    }
+
+    .combat-record {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px;
+        background: color-mix(in srgb, var(--mat-sys-surface-container-highest) 40%, transparent);
+        border-left: 3px solid var(--mat-sys-error);
+
+        .record-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.85rem;
+
+            .record-label { opacity: 0.75; }
+            .record-value { font-weight: 900; }
+        }
+
+        .fatal-row .record-value {
+            color: var(--mat-sys-error);
+        }
+    }
+
+    .ops-counter {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 14px;
+        background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
+        border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 30%, transparent);
+
+        .ops-highlight {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--mat-sys-primary);
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: 900;
+            font-size: 1.2rem;
+        }
+
+        .ops-text {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+    }
+
+    .tags-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+
+        .tag-specialist, .tag-campaign {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            background: color-mix(in srgb, var(--mat-sys-tertiary) 12%, transparent);
+            border: 1px solid color-mix(in srgb, var(--mat-sys-tertiary) 35%, transparent);
+            color: var(--mat-sys-tertiary);
+
+            mat-icon { font-size: 16px; width: 16px; height: 16px; }
+        }
+    }
+
+    .combat-citation {
+        padding: 12px 14px;
+        background: color-mix(in srgb, var(--mat-sys-surface-container-low) 60%, transparent);
+        border-left: 3px solid var(--mat-sys-tertiary);
+
+        .citation-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: 900;
+            font-size: 0.8rem;
+            color: var(--mat-sys-tertiary);
+            margin-bottom: 6px;
+
+            mat-icon { font-size: 16px; width: 16px; height: 16px; }
+        }
+
+        .citation-text {
+            margin: 0;
+            font-style: italic;
+            line-height: 1.5;
+        }
+    }
+
+    &.mia-card {
+        .hazard-stripe {
+            background: repeating-linear-gradient(-45deg, #f59e0b, #f59e0b 10px, #111 10px, #111 20px);
+        }
+        .kia-stamp {
+            color: #f59e0b;
+            border-color: #f59e0b;
+        }
+        .marine-card-header .dog-tag-wrapper {
+            background: color-mix(in srgb, #f59e0b 15%, transparent);
+            border-color: color-mix(in srgb, #f59e0b 40%, transparent);
+            color: #f59e0b;
+        }
+        .combat-record {
+            border-left-color: #f59e0b;
+            .fatal-row .record-value { color: #f59e0b; }
+        }
+    }
+}

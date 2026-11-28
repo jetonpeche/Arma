@@ -1,0 +1,72 @@
+<div class="memorial-dialog" [class.mia-card]="perso.statut === EStatutDisparition.MIA">
+    <div class="hazard-stripe"></div>
+    <div class="kia-stamp">{{ perso.statut === EStatutDisparition.MIA ? 'M.I.A' : 'K.I.A' }}</div>
+
+    <div mat-dialog-title class="marine-card-header">
+        <div class="dog-tag-wrapper">
+            <mat-icon>badge</mat-icon>
+        </div>
+        <div class="title-wrapper">
+            <div class="char-name">{{ perso.nom }}</div>
+            <div class="char-subtitle">
+                {{ perso.nomGrade ? perso.nomGrade : 'Deuxième Classe (Recrue)' }}
+            </div>
+        </div>
+    </div>
+
+    <mat-dialog-content class="marine-card-content">
+        <div class="combat-record">
+            <div class="record-row">
+                <span class="record-label">DATE DE NAISSANCE</span>
+                <span class="record-value">{{ perso.dateNaissance }}</span>
+            </div>
+            <div class="record-row fatal-row">
+                <span class="record-label">{{ perso.statut === EStatutDisparition.MIA ? 'PORTÉ(E) DISPARU(E) LE' : 'TOMBÉ(E) AU COMBAT LE' }}</span>
+                <span class="record-value">{{ perso.dateMort }}</span>
+            </div>
+        </div>
+
+        <div class="ops-counter">
+            <div class="ops-highlight">
+                <mat-icon>local_fire_department</mat-icon>
+                <span class="ops-number">{{ perso.nbOperation }}</span>
+            </div>
+            <span class="ops-text">DÉPLOIEMENTS EN ZONE HOSTILE</span>
+        </div>
+
+        @if (perso.nomSpecialite || perso.nomCampagne)
+        {
+            <div class="tags-container">
+                @if (perso.nomSpecialite)
+                {
+                    <span class="tag-specialist">
+                        <mat-icon>psychology</mat-icon>
+                        {{ perso.nomSpecialite }}
+                    </span>
+                }
+                @if (perso.nomCampagne)
+                {
+                    <span class="tag-campaign">
+                        <mat-icon>military_tech</mat-icon>
+                        {{ perso.nomCampagne }}
+                    </span>
+                }
+            </div>
+        }
+
+        @if (perso.elogeFunebre)
+        {
+            <div class="combat-citation">
+                <div class="citation-header">
+                    <mat-icon>format_quote</mat-icon>
+                    <span>CITATION À L'ORDRE DU BATAILLON</span>
+                </div>
+                <p class="citation-text">"{{ perso.elogeFunebre }}"</p>
+            </div>
+        }
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+        <button mat-button matDialogClose>Fermer</button>
+    </mat-dialog-actions>
+</div>

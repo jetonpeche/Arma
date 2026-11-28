@@ -107,10 +107,14 @@
                     </div>
                     <div class="casualties-list">
                         @for (perso of listeMortCampagne(); track perso.id) {
-                            <span class="casualty-chip" [class.mia]="perso.statut === EStatutDisparition.MIA">
+                            <button type="button"
+                                    class="casualty-chip"
+                                    [class.mia]="perso.statut === EStatutDisparition.MIA"
+                                    matTooltip="Consulter la fiche"
+                                    (click)="OuvrirModalDetailMort(perso)">
                                 <span class="casualty-status">{{ perso.statut === EStatutDisparition.MIA ? 'M.I.A' : 'K.I.A' }}</span>
                                 {{ perso.nomGrade ? perso.nomGrade + ' ' : '' }}{{ perso.nom }}
-                            </span>
+                            </button>
                         }
                     </div>
                 </div>

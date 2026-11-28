@@ -21,6 +21,7 @@ import { AjouterModifierCampagne } from '@modals/ajouter-modifier-campagne/ajout
 import { PersonnageService } from '@services/PersonnageService';
 import { PersonnageMort } from '@models/PersonnageMort';
 import { EStatutDisparition } from '@enums/EStatutDisparition';
+import { ModalDetailMort } from './modal-detail-mort/modal-detail-mort';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
 @Component({
@@ -315,6 +316,15 @@ export class HistoriqueCampagnePage implements OnInit
     {
         this.personnageServ.ListerMort().subscribe({
             next: (retour) => this.listeMort.set(retour)
+        });
+    }
+
+    protected OuvrirModalDetailMort(_perso: PersonnageMort): void
+    {
+        this.dialog.open(ModalDetailMort, {
+            width: this.estMobile ? "95%" : "480px",
+            maxWidth: "100vw",
+            data: _perso
         });
     }
 }
