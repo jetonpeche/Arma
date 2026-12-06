@@ -7,7 +7,6 @@ public sealed class BotDiscordPersonnageItemReponse
     public required string Nom { get; set; }
     public string? Matricule { get; set; }
     public string? Grade { get; set; }
-    public string? GradeRaccourci { get; set; }
     public string? Specialite { get; set; }
     public required string Etat { get; set; }
     public string? DateMort { get; set; }

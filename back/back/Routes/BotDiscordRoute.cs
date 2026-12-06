@@ -147,8 +147,7 @@ public static class BotDiscordRoute
                {
                     Nom = x.Nom,
                     Matricule = x.Matricule,
-                    Grade = x.Grade?.Nom,
-                    GradeRaccourci = x.Grade?.NomRaccourci,
+                    Grade = x.Grade?.NomRaccourci,
                     Specialite = x.Specialite?.Nom,
                     Etat = "Vivant",
                     DateMort = null,
@@ -165,7 +164,6 @@ public static class BotDiscordRoute
                     Nom = x.Nom,
                     Matricule = null,
                     Grade = x.NomGrade,
-                    GradeRaccourci = null,
                     Specialite = x.NomSpecialite,
                     Etat = x.Statut == EStatutDisparition.MIA ? "MIA" : "KIA",
                     DateMort = x.DateMort,
