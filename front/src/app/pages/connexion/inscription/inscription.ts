@@ -43,7 +43,7 @@ export class Inscription implements OnInit
             nomDiscord: new FormControl<string>("", [Validators.required, Validators.maxLength(100)]),
             matricule: new FormControl<string>(""),
             groupeSanguin: new FormControl<string>("", [Validators.required, Validators.maxLength(5)]),
-            dateNaissance: new FormControl<string>("20 avril 2520", [Validators.required]),
+            dateNaissance: new FormControl<string>("20 avril 2504", [Validators.required]),
             etatService: new FormControl<string | null>(null, [Validators.maxLength(5_000)]),
             idPlaneteOrigine: new FormControl<number>(0, [Validators.required]),
             idSpecialite: new FormControl<number>(0, [Validators.required]),
@@ -105,7 +105,7 @@ export class Inscription implements OnInit
 
         if(this.form.invalid) 
         {
-            this.snackBarServ.Erreur("Dossier incomplet. Vérifiez vos informations, recrue !");
+            this.snackBarServ.Erreur("Votre dossier d'engagement est incomplet. Veuillez vérifier vos informations.");
             return;
         }
 
@@ -115,7 +115,7 @@ export class Inscription implements OnInit
         this.authServ.Inscription(this.form.value).subscribe({
             next: () =>
             {
-                this.snackBarServ.Ok("Engagement validé. Bienvenue dans l'UNSC.");
+                this.snackBarServ.Ok("Engagement enregistré. Bienvenue dans le Corps des Marines de l'UNSC.");
                 this.btnClick.set(false);
                 this.dialogRef.close();
             },
