@@ -1,4 +1,6 @@
+using System.Net.Http.Headers;
 using System.Security.Claims;
+using System.Text.Json.Nodes;
 using back.Extensions;
 using back.Models;
 using back.ModelsExport;
@@ -29,6 +31,30 @@ public static class AuthentificationRoute
                .AllowAnonymous()
                .RequireRateLimiting("auth-anti-spam");
 
+          builder.MapGet("discord-url", DiscordUrlAsync)
+               .WithDescription("Récupérer l'URL d'authentification Discord OAuth2")
+               .AllowAnonymous()
+               .RequireRateLimiting("public-anti-spam");
+
+          builder.MapPost("discord-connexion", DiscordConnexionAsync)
+               .WithDescription("Connexion via Discord OAuth2")
+               .AllowAnonymous()
+               .RequireRateLimiting("auth-anti-spam")
+               .ProducesBadRequest()
+               .ProducesNotFound()
+               .Produces<ConnexionReponse>();
+
+          builder.MapPost("discord-lier", DiscordLierAsync)
+               .WithDescription("Lier son compte à Discord OAuth2")
+               .AllowAnonymous()
+               .RequireRateLimiting("auth-anti-spam")
+               .ProducesBadRequest()
+               .Produces<ConnexionReponse>();
+
+          builder.MapDelete("discord-delier", DiscordDelierAsync)
+               .WithDescription("Délier son compte Discord")
+               .ProducesNoContent();
+
           return builder;
      }
 
@@ -50,40 +76,34 @@ public static class AuthentificationRoute
                .Query()
                .Include(x => x.DroitGroupe)
                .Where(x => x.Login == _requete.Login)
-               .Select(x => new
-               {
-                    x.Id,
-                    x.Login,
-                   x.Mdp,
-                   x.Parametre,
-                   x.NbPointBoutique,
-                    x.Nom,
-                    x.DroitGroupe
-               })
                .FirstOrDefault();
 
           if(infoLogin is null || !_mdpServ.VerifierHash(_requete.Mdp, infoLogin.Mdp ?? ""))
                return Results.NotFound("Le login ou le mot de passe est incorrect");
 
-          string jwt = _jwtServ.Generer([
-               new Claim("id", infoLogin.Id.ToString())
-          ]);
+          return ConstruireConnexionReponse(db, _jwtServ, infoLogin);
+     }
 
-          int nbPointBanque = db.GetCollection<Banque>().Query().First().Argent;
-
-          if (infoLogin.DroitGroupe is null)
+     static IResult ConstruireConnexionReponse(LiteDatabase _db, IJwtService _jwtServ, Personnage _perso)
+     {
+          if (_perso.DroitGroupe is null)
                return Results.BadRequest("Vous n'avez aucun droit, contacter un administrateur");
 
-          var droitGroupe = infoLogin.DroitGroupe.VersReponse();
+          string jwt = _jwtServ.Generer([
+               new Claim("id", _perso.Id.ToString())
+          ]);
+
+          int nbPointBanque = _db.GetCollection<Banque>().Query().First().Argent;
 
           var retour = new ConnexionReponse
           {
                Jwt = jwt,
-               Nom = infoLogin.Nom,
-               NbPointBoutique = infoLogin.NbPointBoutique,
+               Nom = _perso.Nom,
+               NbPointBoutique = _perso.NbPointBoutique,
                NbPointBanque = nbPointBanque,
-              Droit = droitGroupe,
-              Parametre = infoLogin.Parametre
+               Droit = _perso.DroitGroupe.VersReponse(),
+               Parametre = _perso.Parametre,
+               DiscordLie = !string.IsNullOrWhiteSpace(_perso.DiscordId)
           };
 
           return Results.Extensions.Ok(retour, ConnexionReponseContext.Default);
@@ -154,4 +174,189 @@ public static class AuthentificationRoute
 
           return Results.NoContent();
      }
+
+     static IResult DiscordUrlAsync(
+          HttpContext _httpContext,
+          [FromServices] IConfiguration _config,
+          [FromServices] IMemoryCache _cache,
+          [FromQuery] string mode = "login"
+     )
+     {
+          string? clientId = _config["Discord:ClientId"];
+          string? redirectUri = _config["Discord:RedirectUri"];
+
+          if (string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(redirectUri))
+               return Results.BadRequest("Discord OAuth2 n'est pas configuré sur le serveur (ClientId / RedirectUri manquants).");
+
+          string state = "login";
+          if (mode == "link")
+          {
+               int idPerso = _httpContext.RecupererIdPersonnage();
+               if (idPerso <= 0)
+                    return Results.Unauthorized();
+
+               string nonce = Guid.NewGuid().ToString("N");
+               _cache.Set($"discord-link:{nonce}", idPerso, TimeSpan.FromMinutes(5));
+               state = $"link:{nonce}";
+          }
+
+          string url = $"https://discord.com/oauth2/authorize?client_id={Uri.EscapeDataString(clientId)}&response_type=code&redirect_uri={Uri.EscapeDataString(redirectUri)}&scope=identify&state={Uri.EscapeDataString(state)}";
+
+          return Results.Ok(url);
+     }
+
+     async static Task<IResult> DiscordConnexionAsync(
+          [FromServices] IHttpClientFactory _httpFactory,
+          [FromServices] IConfiguration _config,
+          [FromServices] IJwtService _jwtServ,
+          [FromBody] DiscordCodeRequete _requete
+     )
+     {
+          if (string.IsNullOrWhiteSpace(_requete.Code))
+               return Results.BadRequest("Code Discord manquant");
+
+          var discordUser = await EchangerCodeDiscordAsync(_httpFactory, _config, _requete.Code);
+          if (discordUser is null)
+               return Results.BadRequest("Impossible de vérifier le compte Discord");
+
+          using var db = new LiteDatabase(Constant.BDD_NOM);
+
+          var perso = db.GetCollection<Personnage>()
+               .Query()
+               .Include(x => x.DroitGroupe)
+               .Where(x => x.DiscordId == discordUser.Value.Id)
+               .FirstOrDefault();
+
+          if (perso is null)
+               return Results.NotFound("Aucun compte n'est lié à ce compte Discord. Connectez-vous d'abord avec vos identifiants puis liez Discord dans les paramètres.");
+
+          return ConstruireConnexionReponse(db, _jwtServ, perso);
+     }
+
+     async static Task<IResult> DiscordLierAsync(
+          HttpContext _httpContext,
+          [FromServices] IHttpClientFactory _httpFactory,
+          [FromServices] IConfiguration _config,
+          [FromServices] IMemoryCache _cache,
+          [FromServices] IJwtService _jwtServ,
+          [FromBody] DiscordLierRequete _requete
+     )
+     {
+          if (string.IsNullOrWhiteSpace(_requete.Code) || string.IsNullOrWhiteSpace(_requete.State) || !_requete.State.StartsWith("link:"))
+               return Results.BadRequest("Paramètres Discord invalides");
+
+          string nonce = _requete.State["link:".Length..];
+          if (!_cache.TryGetValue($"discord-link:{nonce}", out int idPersonnage) || idPersonnage <= 0)
+               return Results.BadRequest("Session de liaison expirée, veuillez réessayer.");
+
+          _cache.Remove($"discord-link:{nonce}");
+
+          var discordUser = await EchangerCodeDiscordAsync(_httpFactory, _config, _requete.Code);
+          if (discordUser is null)
+               return Results.BadRequest("Impossible de vérifier le compte Discord");
+
+          using var db = new LiteDatabase(Constant.BDD_NOM);
+
+          var col = db.GetCollection<Personnage>();
+          if (col.Exists(x => x.DiscordId == discordUser.Value.Id && x.Id != idPersonnage))
+               return Results.BadRequest("Ce compte Discord est déjà lié à un autre personnage.");
+
+          var perso = col.Include(x => x.DroitGroupe).FindById(idPersonnage);
+          if (perso is null)
+               return Results.NotFound("Personnage introuvable");
+
+          perso.DiscordId = discordUser.Value.Id;
+          col.Update(perso);
+
+          back.Services.LogAuditService.Enregistrer(
+               db,
+               _httpContext,
+               "Sécurité",
+               "Liaison compte Discord",
+               $"Compte Discord @{discordUser.Value.Username} ({discordUser.Value.Id}) lié.",
+               "Important",
+               perso.Nom
+          );
+
+          return ConstruireConnexionReponse(db, _jwtServ, perso);
+     }
+
+     static IResult DiscordDelierAsync(HttpContext _httpContext)
+     {
+          int idPersonnage = _httpContext.RecupererIdPersonnage();
+          using var db = new LiteDatabase(Constant.BDD_NOM);
+
+          var col = db.GetCollection<Personnage>();
+          var perso = col.FindById(idPersonnage);
+          if (perso is null)
+               return Results.NotFound("Personnage introuvable");
+
+          perso.DiscordId = null;
+          col.Update(perso);
+
+          back.Services.LogAuditService.Enregistrer(
+               db,
+               _httpContext,
+               "Sécurité",
+               "Déliaison compte Discord",
+               "Compte Discord dissocié.",
+               "Important",
+               perso.Nom
+          );
+
+          return Results.NoContent();
+     }
+
+     async static Task<(string Id, string Username)?> EchangerCodeDiscordAsync(
+          IHttpClientFactory _httpFactory,
+          IConfiguration _config,
+          string _code
+     )
+     {
+          string? clientId = _config["Discord:ClientId"];
+          string? clientSecret = _config["Discord:ClientSecret"];
+          string? redirectUri = _config["Discord:RedirectUri"];
+
+          if (string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret) || string.IsNullOrWhiteSpace(redirectUri))
+               return null;
+
+          var client = _httpFactory.CreateClient();
+
+          using var tokenContent = new FormUrlEncodedContent(new Dictionary<string, string>
+          {
+               ["client_id"] = clientId,
+               ["client_secret"] = clientSecret,
+               ["grant_type"] = "authorization_code",
+               ["code"] = _code,
+               ["redirect_uri"] = redirectUri
+          });
+
+          using var tokenResp = await client.PostAsync("https://discord.com/api/oauth2/token", tokenContent);
+          if (!tokenResp.IsSuccessStatusCode)
+               return null;
+
+          var tokenJson = JsonNode.Parse(await tokenResp.Content.ReadAsStringAsync());
+          string? accessToken = tokenJson?["access_token"]?.GetValue<string>();
+          if (string.IsNullOrWhiteSpace(accessToken))
+               return null;
+
+          using var userReq = new HttpRequestMessage(HttpMethod.Get, "https://discord.com/api/users/@me");
+          userReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+          using var userResp = await client.SendAsync(userReq);
+          if (!userResp.IsSuccessStatusCode)
+               return null;
+
+          var userJson = JsonNode.Parse(await userResp.Content.ReadAsStringAsync());
+          string? discordId = userJson?["id"]?.GetValue<string>();
+          string? username = userJson?["username"]?.GetValue<string>() ?? "Discord";
+
+          if (string.IsNullOrWhiteSpace(discordId))
+               return null;
+
+          return (discordId, username);
+     }
 }
+
+public sealed record DiscordCodeRequete(string Code);
+public sealed record DiscordLierRequete(string Code, string State);

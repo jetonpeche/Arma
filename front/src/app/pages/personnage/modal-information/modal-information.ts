@@ -40,6 +40,11 @@ export class ModalInformation implements OnInit
         this.droit = this.authServ.RecupererDroit(EUrl.Personnage);
     }
 
+    protected EstMonPersonnage(): boolean
+    {
+        return this.dialogData.id === this.idPersonnageConnecte || this.dialogData.idCompte === this.idPersonnageConnecte;
+    }
+
     protected ActiverEditionEtatService(): void
     {
         this.etatServiceEdition.set(this.dialogData.etatService ?? '');
@@ -50,7 +55,7 @@ export class ModalInformation implements OnInit
     {
         const texte = this.etatServiceEdition().trim() || null;
         this.sauvegardeEnCours.set(true);
-        this.personnageServ.ModifierEtatService(texte).subscribe({
+        this.personnageServ.ModifierEtatService(texte, this.dialogData.id).subscribe({
             next: () =>
             {
                 this.dialogData.etatService = texte;

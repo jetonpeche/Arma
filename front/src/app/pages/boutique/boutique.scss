@@ -70,11 +70,31 @@
 .search-terminal {
     display: flex;
     justify-content: center;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 16px;
     margin-bottom: 32px;
+
+    .tactical-perso-select {
+        width: 100%;
+        max-width: 360px;
+    }
 
     .tactical-search {
         width: 100%;
         max-width: 600px;
+    }
+
+    @media screen and (max-width: 680px) {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        margin-bottom: 20px;
+
+        .tactical-perso-select,
+        .tactical-search {
+            max-width: 100%;
+        }
     }
 }
 

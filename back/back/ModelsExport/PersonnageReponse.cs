@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 
 namespace back.ModelsExport;
 
@@ -20,6 +20,9 @@ public sealed class PersonnageReponse
      public required bool FormationFaite { get; set; }
      public required bool EstValider { get; set; }
      public required bool EstNavy { get; set; }
+     public required bool EstPnj { get; set; }
+     public int? IdCompte { get; set; }
+     public string? NomCompte { get; set; }
 
      public string? DateDerniereParticipation { get; set; }
      public required string DateCreation { get; set; }

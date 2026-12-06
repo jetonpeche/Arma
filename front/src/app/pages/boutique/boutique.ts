@@ -3,11 +3,14 @@ import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from "@angular/material/button";
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { DialogConfirmationService } from '@services/DialogConfirmationService';
 import { ButtonLoader } from "@jetonpeche/angular-mat-input";
 import { GridContainer, GridElement } from "@jetonpeche/angular-responsive";
 import { Boutique, BoutiquePersonnageAcheterRequete } from '@models/Boutique';
+import { Personnage } from '@models/Personnage';
 import { BoutiqueService } from '@services/BoutiqueService';
+import { PersonnageService } from '@services/PersonnageService';
 import { environment } from '../../../environements/environement';
 import { Droit } from '@models/DroitGroupe';
 import { EUrl } from '@enums/EUrl';
@@ -22,7 +25,7 @@ import { EModeBanque } from '@enums/EModeBanque';
 
 @Component({
   selector: 'app-boutique',
-  imports: [MatCardModule, MatDividerModule, MatIconModule, MatTooltipModule, MatFormFieldModule, MatInputModule, MatButtonModule, GridContainer, ButtonLoader, GridElement],
+  imports: [MatCardModule, MatDividerModule, MatIconModule, MatTooltipModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, GridContainer, ButtonLoader, GridElement],
   templateUrl: './boutique.html',
   styleUrl: './boutique.scss',
 })
@@ -33,6 +36,8 @@ export class BoutiquePage implements OnInit
 
     protected pointPersonnage = signal<number>(environment.utilisateur.nbPointBoutique);
     protected listeBoutique = signal<Boutique[]>([]);
+    protected mesPersonnages = signal<Personnage[]>([]);
+    protected idPersonnageSelectionne = signal<number>(0);
     protected droit: Droit;
 
     protected transactionEnCours = signal<boolean>(false);
@@ -48,6 +53,7 @@ export class BoutiquePage implements OnInit
     private router = inject(Router);
     private dialog = inject(MatDialog);
     private boutiqueServ = inject(BoutiqueService);
+    private personnageServ = inject(PersonnageService);
     private authServ = inject(AuthentificationService);
     protected droitGroupe = this.authServ.droitGroupe;
     private dialogConfimationServ = inject(DialogConfirmationService);
@@ -55,7 +61,21 @@ export class BoutiquePage implements OnInit
     ngOnInit(): void
     {
         this.droit = this.authServ.RecupererDroit(EUrl.Boutique);
+
+        if (this.idPersonnage() == 0)
+        {
+            const idConnecte = this.authServ.RecupererIdPersonnage();
+            this.idPersonnageSelectionne.set(idConnecte);
+            this.ListerMesPersonnages(idConnecte);
+        }
+
         this.Lister();  
+    }
+
+    protected ChangerPersonnage(_idPersonnage: number): void
+    {
+        this.idPersonnageSelectionne.set(_idPersonnage);
+        this.Lister();
     }
 
     protected GestionBoutique(): void
@@ -97,7 +117,7 @@ export class BoutiquePage implements OnInit
     {
         this.dialogConfimationServ.Ouvrir(
             `Supprimer ${_boutique.nom}`,
-            `Confirmez-vous la suppression de ${_boutique.nom} de l'inventaire de ce joueur ?`
+            `Confirmez-vous la suppression de ${_boutique.nom} de l'inventaire du compte ?`
         ).subscribe({
             next: (retour) =>
             {
@@ -197,9 +217,23 @@ export class BoutiquePage implements OnInit
         }, 3000);
     }
 
+    private ListerMesPersonnages(_idConnecte: number): void
+    {
+        this.personnageServ.Lister().subscribe({
+            next: (liste) =>
+            {
+                const persos = liste.filter(p => p.id === _idConnecte || p.idCompte === _idConnecte);
+                this.mesPersonnages.set(persos);
+            }
+        });
+    }
+
     private Lister(): void
     {
-        this.boutiqueServ.Lister(this.idPersonnage(), this.idPersonnage() != 0 ? true : false).subscribe({
+        const estInventaire = this.idPersonnage() != 0;
+        const idCible = estInventaire ? this.idPersonnage() : this.idPersonnageSelectionne();
+
+        this.boutiqueServ.Lister(idCible, estInventaire).subscribe({
             next: (retour) => this.listeBoutique.set(retour)
         });
     }

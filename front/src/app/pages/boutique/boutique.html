@@ -8,7 +8,7 @@
         @else 
         {
             <h1>Inventaire Personnel</h1>
-            <div class="unsc-subtitle">// ÉQUIPEMENT DÉPLOYÉ</div>
+            <div class="unsc-subtitle">// ÉQUIPEMENT DÉPLOYÉ (COMMUN AU COMPTE)</div>
         }
     </div>
 
@@ -47,6 +47,22 @@
 
 <!-- Terminal de recherche -->
 <div class="search-terminal">
+    @if(idPersonnage() == 0 && mesPersonnages().length > 1)
+    {
+        <mat-form-field appearance="outline" class="tactical-perso-select">
+            <mat-label>Personnage (spécialité / grade)</mat-label>
+            <mat-icon matPrefix>person</mat-icon>
+            <mat-select [value]="idPersonnageSelectionne()" (selectionChange)="ChangerPersonnage($event.value)">
+                @for (perso of mesPersonnages(); track perso.id)
+                {
+                    <mat-option [value]="perso.id">
+                        {{ perso.nom }} — {{ perso.grade?.nomRaccourci ?? 'N/A' }} / {{ perso.specialite?.nom ?? 'Aucune spé' }}
+                    </mat-option>
+                }
+            </mat-select>
+        </mat-form-field>
+    }
+
     <mat-form-field appearance="outline" class="tactical-search">
         <mat-label>Rechercher un équipement dans la base de données...</mat-label>
         <mat-icon matPrefix>search</mat-icon>
@@ -166,7 +182,7 @@
                         <div class="result-text">
                             <h2>RÉQUISITION APPROUVÉE</h2>
                             <p>> CODE: VERT. Transfert de crédits confirmé.</p>
-                            <p>> L'équipement a été assigné à votre matricule.</p>
+                            <p>> L'équipement a été assigné à votre compte (personnages compatibles).</p>
                             <p class="blink">> Fermeture de la liaison_</p>
                         </div>
                     </div>

@@ -27,6 +27,10 @@ public static class PersonnageRoute
                .WithDescription("Lister les personnages en reserves")
                .Produces<PersonnageReserveReponse[]>();
 
+          builder.MapGet("lister-comptes", (Delegate)ListerComptesAsync)
+               .WithDescription("Lister les comptes avec leurs personnages et objets achetés (admin)")
+               .Produces<CompteAdminReponse[]>();
+
           builder.MapPost("ajouter", AjouterAsync)
                .WithDescription("Ajouter un nouveau personnage")
                .ProducesBadRequest()
@@ -84,62 +88,81 @@ public static class PersonnageRoute
           return builder;
     }
 
-    static async Task<IResult> ListerAsync(
+     static PersonnageReponse VersPersonnageReponse(
+          Personnage x,
+          string baseUrl,
+          Dictionary<int, string> nomParCompte
+     ) => new()
+     {
+          Id = x.Id,
+          EstFormateur = x.EstFormateur,
+          EstFormateurSpecialite = x.EstFormateurSpecialite,
+          FormationFaite = x.FormationFaite,
+          EstValider = x.Valider,
+          EstPnj = x.EstPnj,
+          IdCompte = x.IdCompte,
+          NomCompte = x.IdCompte.HasValue && nomParCompte.TryGetValue(x.IdCompte.Value, out var nomCompte) ? nomCompte : null,
+          GroupeSanguin = x.GroupeSanguin,
+          Matricule = x.Matricule,
+          ListeFormation = x.ListeFormation,
+          NbOperation = x.NbOperation,
+          Nom = x.Nom,
+          NbOperationGradeBloquer = x.NbOperationGradeBloquer,
+          NbPointBoutique = x.NbPointBoutique,
+          NomDiscord = x.NomDiscord,
+          EtatService = x.EtatService,
+          DateNaissance = x.DateNaissance,
+          EstNavy = x.Specialite != null ? x.Specialite.EstNavy : (x.Grade != null && x.Grade.Conserne == 1),
+          DateCreation = x.DateCreation.ToString("yyyy-MM-dd"),
+          DateDerniereParticipation = x.DateDerniereParticipation.HasValue ? x.DateDerniereParticipation.Value.ToString("yyyy-MM-dd") : null,
+          Grade = x.Grade != null ? new GradeLegerReponse
+          {
+               Id = x.Grade.Id,
+               Nom = x.Grade.Nom,
+               NomRaccourci = x.Grade.NomRaccourci
+          } : null,
+          PlaneteOrigine = x.PlaneteOrigine != null ? new PlaneteOrigineLegerReponse
+          {
+               Id = x.PlaneteOrigine.Id,
+               Nom = x.PlaneteOrigine.Nom ?? ""
+          } : null,
+          Specialite = x.Specialite != null ? new SpecialiteLegerReponse
+          {
+               Id = x.Specialite.Id,
+               Nom = x.Specialite.Nom
+          } : null,
+          ListeMedaille = x.ListeMedaille
+               .Where(y => y.Medaille != null)
+               .Select(y => new MedaillePersonnageReponse
+               {
+                    Id = y.Medaille.Id,
+                    Nom = y.Medaille.Nom,
+                    UrlImage = y.Medaille.NomFichier != null ? baseUrl + Constant.CHEMIN_IMG_MEDAILLE + y.Medaille.NomFichier : "",
+               }).ToArray(),
+          UrlPhotoIdentite = x.NomFichierPhotoIdentite != null ? baseUrl + Constant.CHEMIN_IMG_PERSONNAGE + x.NomFichierPhotoIdentite : "",
+     };
+
+     static async Task<IResult> ListerAsync(
         HttpContext _httpContext
     )
     {
         using var db = new LiteDatabase(Constant.BDD_NOM);
+          string baseUrl = _httpContext.Request.Scheme + "://" + _httpContext.Request.Host.Value + _httpContext.Request.PathBase.Value;
 
-          var liste = db.GetCollection<Personnage>().Query()
+          var tousPersonnages = db.GetCollection<Personnage>().Query()
                .Include(x => x.Grade)
                .Include(x => x.Specialite)
                .Include(x => x.PlaneteOrigine)
                .Include(x => x.ListeMedaille.Select(y => y.Medaille))
-               .Select(x => new PersonnageReponse
-               {
-                    Id = x.Id,
-                    EstFormateur = x.EstFormateur,
-                    EstFormateurSpecialite = x.EstFormateurSpecialite,
-                    FormationFaite = x.FormationFaite,
-                    EstValider = x.Valider,
-                    GroupeSanguin = x.GroupeSanguin,
-                    Matricule = x.Matricule,
-                    ListeFormation = x.ListeFormation,
-                    NbOperation = x.NbOperation,
-                    Nom = x.Nom,
-                    NbOperationGradeBloquer = x.NbOperationGradeBloquer,
-                    NbPointBoutique = x.NbPointBoutique,
-                    NomDiscord = x.NomDiscord,
-                    EtatService = x.EtatService,
-                    DateNaissance = x.DateNaissance,
-                    EstNavy = x.Specialite != null ? x.Specialite.EstNavy : (x.Grade != null && x.Grade.Conserne == 1),
+               .ToList();
 
-                   DateCreation = x.DateCreation.ToString("yyyy-MM-dd"),
-                    DateDerniereParticipation = x.DateDerniereParticipation.HasValue ? x.DateDerniereParticipation.Value.ToString("yyyy-MM-dd") : null,
-                    Grade = x.Grade != null ? new GradeLegerReponse
-                    {
-                         Id = x.Grade.Id,
-                         Nom = x.Grade.Nom,
-                         NomRaccourci = x.Grade.NomRaccourci
-                    } : null,
-                    PlaneteOrigine = x.PlaneteOrigine != null ? new PlaneteOrigineLegerReponse
-                    { 
-                         Id = x.PlaneteOrigine.Id,
-                         Nom = x.PlaneteOrigine.Nom
-                    } : null,
-                    Specialite = x.Specialite != null ? new SpecialiteLegerReponse
-                    {
-                         Id = x.Specialite.Id,
-                         Nom = x.Specialite.Nom
-                    } : null,
-                    ListeMedaille = x.ListeMedaille.Select(y => new MedaillePersonnageReponse              
-                    {
-                         Id = y.Medaille.Id,
-                         Nom = y.Medaille.Nom,
-                         UrlImage = y.Medaille.NomFichier != null ? _httpContext.Request.Scheme + "://" + _httpContext.Request.Host.Value + _httpContext.Request.PathBase.Value + Constant.CHEMIN_IMG_MEDAILLE + y.Medaille.NomFichier : "",
-                    }).ToArray(),
-                   UrlPhotoIdentite = x.NomFichierPhotoIdentite != null ? _httpContext.Request.Scheme + "://" + _httpContext.Request.Host.Value + _httpContext.Request.PathBase.Value + Constant.CHEMIN_IMG_PERSONNAGE + x.NomFichierPhotoIdentite : "",
-               })
+          var nomParCompte = tousPersonnages.ToDictionary(
+               x => x.Id,
+               x => !string.IsNullOrWhiteSpace(x.NomDiscord) ? x.NomDiscord : x.Nom
+          );
+
+          var liste = tousPersonnages
+               .Select(x => VersPersonnageReponse(x, baseUrl, nomParCompte))
                .ToArray();
 
         return Results.Extensions.Ok(liste, PersonnageReponseContext.Default);
@@ -164,7 +187,8 @@ public static class PersonnageRoute
                NomSpecialite = x.NomSpecialite,
                IdCampagne = x.Campagne != null ? x.Campagne.Id : null,
                NomCampagne = x.Campagne != null ? x.Campagne.Nom : null,
-               Statut = x.Statut
+               Statut = x.Statut,
+               IdCompte = x.IdCompte
           }).ToArray();
 
         return Results.Extensions.Ok(liste, PersonnageMortReponseContext.Default);
@@ -204,6 +228,101 @@ public static class PersonnageRoute
           return Results.Extensions.Ok(listeReserve, PersonnageReserveReponseContext.Default);
      }
 
+     static async Task<IResult> ListerComptesAsync(HttpContext _httpContext)
+     {
+          using var db = new LiteDatabase(Constant.BDD_NOM);
+
+          string baseUrl = _httpContext.Request.Scheme + "://" + _httpContext.Request.Host.Value + _httpContext.Request.PathBase.Value;
+
+          var tousPersonnages = db.GetCollection<Personnage>().Query()
+               .Include(x => x.Grade)
+               .Include(x => x.Specialite)
+               .Include(x => x.PlaneteOrigine)
+               .Include(x => x.DroitGroupe)
+               .Include(x => x.ListeMedaille.Select(y => y.Medaille))
+               .Include(x => x.ListeBoutiquePrix)
+               .Include(x => x.ListeBoutiquePrix.Select(y => y.Boutique))
+               .ToList();
+
+          var tousMorts = db.GetCollection<PersonnageMort>().Query()
+               .Include(x => x.Campagne)
+               .ToList();
+
+          var nomParCompte = tousPersonnages.ToDictionary(
+               x => x.Id,
+               x => !string.IsNullOrWhiteSpace(x.NomDiscord) ? x.NomDiscord : x.Nom
+          );
+
+          var comptesPrincipaux = tousPersonnages
+               .Where(x => !x.IdCompte.HasValue && (!x.EstPnj || !string.IsNullOrWhiteSpace(x.Login)))
+               .OrderBy(x => !string.IsNullOrWhiteSpace(x.NomDiscord) ? x.NomDiscord : x.Nom)
+               .ToList();
+
+          var resultat = comptesPrincipaux.Select(compte =>
+          {
+               var persosDuCompte = tousPersonnages
+                    .Where(p => p.Id == compte.Id || p.IdCompte == compte.Id)
+                    .OrderBy(p => p.Id == compte.Id ? 0 : 1)
+                    .ThenBy(p => p.Nom)
+                    .ToList();
+
+               var mortsDuCompte = tousMorts
+                    .Where(m => m.IdCompte == compte.Id)
+                    .Select(m => new PersonnageMortReponse
+                    {
+                         Id = m.Id,
+                         DateMort = m.DateMort,
+                         DateNaissance = m.DateNaissance,
+                         ElogeFunebre = m.ElogeFunebre,
+                         NbOperation = m.NbOperation,
+                         Nom = m.Nom,
+                         NomGrade = m.NomGrade,
+                         NomSpecialite = m.NomSpecialite,
+                         IdCampagne = m.Campagne != null ? m.Campagne.Id : null,
+                         NomCampagne = m.Campagne != null ? m.Campagne.Nom : null,
+                         Statut = m.Statut,
+                         IdCompte = m.IdCompte
+                    }).ToArray();
+
+               var objetsAchetes = persosDuCompte
+                    .SelectMany(p => p.ListeBoutiquePrix)
+                    .Where(bp => bp != null && bp.Boutique != null)
+                    .GroupBy(bp => bp.Id)
+                    .Select(g => g.First())
+                    .GroupBy(bp => bp.Boutique.Id)
+                    .Select(g =>
+                    {
+                         var bp = g.OrderBy(x => x.Ordre).Last();
+                         return new BoutiqueReponse
+                         {
+                              Id = bp.Boutique.Id,
+                              IdPrix = bp.Id,
+                              Nom = bp.Nom,
+                              Description = bp.Boutique.Description,
+                              Prix = bp.Prix,
+                              EstPosseder = true,
+                              UrlImageObjet = bp.Boutique.NomFichier != null ? baseUrl + Constant.CHEMIN_IMG_BOUTIQUE + bp.Boutique.NomFichier : ""
+                         };
+                    }).ToArray();
+
+               return new CompteAdminReponse
+               {
+                    Id = compte.Id,
+                    Login = compte.Login,
+                    NomDiscord = compte.NomDiscord,
+                    NomPrincipal = compte.Nom,
+                    DiscordLie = !string.IsNullOrWhiteSpace(compte.DiscordId),
+                    NomDroitGroupe = compte.DroitGroupe?.Nom,
+                    NbPointBoutique = compte.NbPointBoutique,
+                    PersonnagesVivants = persosDuCompte.Select(x => VersPersonnageReponse(x, baseUrl, nomParCompte)).ToArray(),
+                    PersonnagesMorts = mortsDuCompte,
+                    ObjetsAchetes = objetsAchetes
+               };
+          }).ToArray();
+
+          return Results.Extensions.Ok(resultat, CompteAdminReponseContext.Default);
+     }
+
     static async Task<IResult> AjouterAsync(
          [FromServices] IMemoryCache _cache,
          [FromServices] IMdpService _mdpServ,
@@ -226,8 +345,12 @@ public static class PersonnageRoute
 
           var personnageCol = db.GetCollection<Personnage>();
 
-          if (personnageCol.Exists(x => x.Login == _requete.Login))
+          if (!string.IsNullOrWhiteSpace(_requete.Login) && personnageCol.Exists(x => x.Login == _requete.Login))
                return Results.BadRequest("Le login existe déjà");
+
+          int? idCompte = _requete.IdCompte is > 0 ? _requete.IdCompte : null;
+          if (idCompte.HasValue && !personnageCol.Exists(x => x.Id == idCompte.Value))
+               return Results.BadRequest("Le compte propriétaire n'existe pas");
 
           string? mdpHash = _requete.Mdp is not null ? _mdpServ.Hasher(_requete.Mdp) : null;
 
@@ -235,6 +358,8 @@ public static class PersonnageRoute
           {
                Login = _requete.Login,
                Mdp = mdpHash,
+               IdCompte = idCompte,
+               EstPnj = _requete.EstPnj,
                Matricule = _requete.Matricule.XSS(),
                Nom = _requete.Nom.XSS(),
                NomDiscord = _requete.NomDiscord.XSS(),
@@ -295,7 +420,8 @@ public static class PersonnageRoute
                NomGrade = nomGrade,
                NomSpecialite = nomSpecialite,
                Campagne = new Campagne { Id = _requete.IdCampagne },
-               Statut = _requete.Statut
+               Statut = _requete.Statut,
+               IdCompte = _requete.IdCompte is > 0 ? _requete.IdCompte : null
           });
 
           return Results.Created();
@@ -327,6 +453,8 @@ public static class PersonnageRoute
           personnageBdd.EstFormateur = _requete.EstFormateur;
           personnageBdd.EstFormateurSpecialite = _requete.EstFormateurSpecialite;
           personnageBdd.FormationFaite = _requete.FormationFaite;
+          personnageBdd.EstPnj = _requete.EstPnj;
+          personnageBdd.IdCompte = (_requete.IdCompte is > 0 && _requete.IdCompte != _idPersonnage) ? _requete.IdCompte : null;
           personnageBdd.NbPointBoutique = _requete.NbPointBoutique;
           personnageBdd.DateDerniereParticipation = personnageBdd.DateDerniereParticipation;
           personnageBdd.NomFichierPhotoIdentite = personnageBdd.NomFichierPhotoIdentite;
@@ -390,7 +518,8 @@ public static class PersonnageRoute
               NbOperation = personnage.NbOperation,
               ElogeFunebre = string.IsNullOrWhiteSpace(_requete.ElogeFunebre) ? null : _requete.ElogeFunebre.XSS(),
               Campagne = new Campagne { Id = _requete.IdCampagne },
-              Statut = _requete.Statut
+              Statut = _requete.Statut,
+              IdCompte = personnage.IdCompte ?? personnage.Id
           }).AsInt32;
 
         personnage.DateNaissance = _requete.DateNaissance.XSS();
@@ -460,6 +589,7 @@ public static class PersonnageRoute
           mort.Nom = _requete.Nom.XSS();
           mort.Campagne = new Campagne { Id = _requete.IdCampagne };
           mort.Statut = _requete.Statut;
+          mort.IdCompte = _requete.IdCompte is > 0 ? _requete.IdCompte : null;
 
           col.Update(mort);
 
@@ -615,14 +745,18 @@ public static class PersonnageRoute
           [FromBody] EtatServiceRequete _requete
      )
      {
-          int idPersonnage = _httpContext.RecupererIdPersonnage();
+          int idConnecte = _httpContext.RecupererIdPersonnage();
+          int idCible = _requete.IdPersonnage is > 0 ? _requete.IdPersonnage.Value : idConnecte;
 
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
-          var personnage = db.GetCollection<Personnage>().FindById(idPersonnage);
+          var personnage = db.GetCollection<Personnage>().FindById(idCible);
 
           if (personnage is null)
                return Results.NotFound("Personnage n'existe pas");
+
+          if (personnage.Id != idConnecte && personnage.IdCompte != idConnecte)
+               return Results.Forbid();
 
           personnage.EtatService = string.IsNullOrWhiteSpace(_requete.EtatService) ? null : _requete.EtatService.XSS();
           db.GetCollection<Personnage>().Update(personnage);
@@ -661,4 +795,4 @@ public static class PersonnageRoute
 
 }
 
-public sealed record EtatServiceRequete(string? EtatService);
+public sealed record EtatServiceRequete(string? EtatService, int? IdPersonnage = null);

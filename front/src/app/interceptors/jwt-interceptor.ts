@@ -10,10 +10,20 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next) =>
     let snackBarServ = inject(SnackBarService);
     let router = inject(Router);
 
-    if(environment.utilisateur)
+    let utilisateur = environment.utilisateur;
+    if (!utilisateur)
+    {
+        const userJson = sessionStorage.getItem("utilisateur");
+        if (userJson)
+        {
+            try { utilisateur = JSON.parse(userJson); } catch {}
+        }
+    }
+
+    if(utilisateur?.jwt)
     {
         req = req.clone({
-            headers: req.headers.set("Authorization", `Bearer ${environment.utilisateur.jwt}`)
+            headers: req.headers.set("Authorization", `Bearer ${utilisateur.jwt}`)
         });
     }
 

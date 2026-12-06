@@ -8,6 +8,7 @@ import { SpecialiteService } from '@services/SpecialiteService';
 import { PersonnageService } from '@services/PersonnageService';
 import { MatButtonModule } from '@angular/material/button';
 import { PersonnageMort } from '@models/PersonnageMort';
+import { Personnage } from '@models/Personnage';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { HistoriqueCampagneService } from '@services/HistoriqueCampagneService';
@@ -28,6 +29,7 @@ export class AjouterModifierMort implements OnInit
   protected listeGrade = signal<AutocompleteDataSource[]>([]);
   protected listeSpecialite = signal<AutocompleteDataSource[]>([]);
   protected listeCampagne = signal<Campagne[]>([]);
+  protected listeCompte = signal<Personnage[]>([]);
   protected readonly EStatutDisparition = EStatutDisparition;
 
   private dialogRef = inject(MatDialogRef<AjouterModifierMort>);
@@ -49,6 +51,7 @@ export class AjouterModifierMort implements OnInit
     }
 
     this.ListerCampagne();
+    this.ListerCompte();
 
     this.form = new FormGroup({
       nom: new FormControl(this.matDialogData?.nom ?? null, [Validators.maxLength(50), Validators.required]),
@@ -57,6 +60,7 @@ export class AjouterModifierMort implements OnInit
       nbOperation: new FormControl(this.matDialogData?.nbOperation ?? 1, [Validators.min(1), Validators.required]),
       idCampagne: new FormControl<number | null>(this.matDialogData?.idCampagne ?? null, [Validators.required]),
       statut: new FormControl<EStatutDisparition>(this.matDialogData?.statut ?? EStatutDisparition.KIA, [Validators.required]),
+      idCompte: new FormControl<number | null>(this.matDialogData?.idCompte ?? null),
       elogeFunebre: new FormControl(this.matDialogData?.elogeFunebre, [Validators.maxLength(300)])
     });
 
@@ -126,6 +130,19 @@ export class AjouterModifierMort implements OnInit
       next: (retour) =>
       {
         this.listeGrade.set(retour.map(x => ({ display: x.nom, value: x.id })));
+      }
+    });
+  }
+
+  private ListerCompte(): void
+  {
+    this.personnageServ.Lister().subscribe({
+      next: (retour) =>
+      {
+        const comptes = retour
+          .filter(p => !p.idCompte && !p.estPnj)
+          .sort((a, b) => (a.nomDiscord || a.nom).localeCompare(b.nomDiscord || b.nom));
+        this.listeCompte.set(comptes);
       }
     });
   }

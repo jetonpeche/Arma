@@ -14,6 +14,7 @@ export class AuthentificationService
     peutModifierBanque = signal<boolean>(false);
     nbPointBanque = signal<number>(0);
     droitGroupe = signal<DroitGroupe>(null);
+    discordLie = signal<boolean>(false);
 
     private http = inject(HttpClient);
     private destroyRef: DestroyRef = inject(DestroyRef);
@@ -28,6 +29,37 @@ export class AuthentificationService
     Inscription(_inscription: Inscription): Observable<void>
     {
         return this.http.post<void>(`${this.BASE_API}/inscription`, _inscription).pipe(takeUntilDestroyed(this.destroyRef));
+    }
+
+    DiscordUrl(_mode: 'login' | 'link'): Observable<string>
+    {
+        return this.http.get(`${this.BASE_API}/discord-url`, { params: { mode: _mode }, responseType: 'text' }).pipe(takeUntilDestroyed(this.destroyRef));
+    }
+
+    DiscordConnexion(_code: string): Observable<Authentifier>
+    {
+        return this.http.post<Authentifier>(`${this.BASE_API}/discord-connexion`, { code: _code }).pipe(takeUntilDestroyed(this.destroyRef));
+    }
+
+    DiscordLier(_code: string, _state: string): Observable<Authentifier>
+    {
+        return this.http.post<Authentifier>(`${this.BASE_API}/discord-lier`, { code: _code, state: _state }).pipe(takeUntilDestroyed(this.destroyRef));
+    }
+
+    DiscordDelier(): Observable<void>
+    {
+        return this.http.delete<void>(`${this.BASE_API}/discord-delier`).pipe(takeUntilDestroyed(this.destroyRef));
+    }
+
+    FinaliserConnexion(_retour: Authentifier): void
+    {
+        environment.utilisateur = _retour;
+        sessionStorage.setItem("utilisateur", JSON.stringify(_retour));
+        this.estConnecter.set(true);
+        this.droitGroupe.set(_retour.droit);
+        this.nbPointBanque.set(_retour.nbPointBanque);
+        this.peutModifierBanque.set(_retour.droit?.peutModifierBanque ?? false);
+        this.discordLie.set(!!_retour.discordLie);
     }
 
     ModifierPointBanque(_prix: number, _mode: EModeBanque = EModeBanque.Modifier): void

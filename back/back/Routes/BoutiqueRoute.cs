@@ -54,6 +54,16 @@ public static class BoutiqueRoute
           return builder;
      }
 
+     static int RecupererIdComptePrincipal(Personnage _personnage)
+          => _personnage.IdCompte is > 0 ? _personnage.IdCompte.Value : _personnage.Id;
+
+     static HashSet<int> RecupererIdsCompte(LiteDatabase _db, int _idComptePrincipal)
+          => _db.GetCollection<Personnage>().Query()
+               .Where(x => x.Id == _idComptePrincipal || x.IdCompte == _idComptePrincipal)
+               .Select(x => x.Id)
+               .ToEnumerable()
+               .ToHashSet();
+
      async static Task<IResult> ListerAsync(
           HttpContext _httpContext,
           [FromQuery(Name = "idPersonnage")] int _idPersonnage = 0,
@@ -64,46 +74,62 @@ public static class BoutiqueRoute
 
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
-          // lister les objets achetés
+          var personnage = db.GetCollection<Personnage>()
+               .Include(x => x.Specialite)
+               .FindById(idPersonnage);
+
+          if (personnage is null)
+               return Results.NotFound("Le personnage n'existe pas");
+
+          int idComptePrincipal = RecupererIdComptePrincipal(personnage);
+          var idsCompte = RecupererIdsCompte(db, idComptePrincipal);
+          var specialite = personnage.Specialite;
+
+          // lister les objets achetés (communs au compte, restreints par la spécialité du personnage)
           if(_possederUniquement)
           {
-               if (!db.GetCollection<Personnage>().Exists(x => x.Id == idPersonnage))
-                    return Results.NotFound("Le personnage n'existe pas");
-
-               var ListeObjetAcheter = db.GetCollection<Personnage>()
+               var personnagesDuCompte = db.GetCollection<Personnage>()
                     .Include(x => x.ListeBoutiquePrix)
                     .Include(x => x.ListeBoutiquePrix.Select(y => y.Boutique))
-                    .FindById(idPersonnage)
-                    .ListeBoutiquePrix
-                    .GroupBy(x => x.Boutique.Id);
+                    .Include(x => x.ListeBoutiquePrix.Select(y => y.ListeSpecialiteRequise))
+                    .Query()
+                    .Where(x => x.Id == idComptePrincipal || x.IdCompte == idComptePrincipal)
+                    .ToList();
 
-               var listePosseder = ListeObjetAcheter.Select(x =>
+               var objetsCompte = personnagesDuCompte
+                    .SelectMany(x => x.ListeBoutiquePrix)
+                    .Where(x => x != null && x.Boutique != null)
+                    .GroupBy(x => x.Id)
+                    .Select(g => g.First());
+
+               if (specialite?.Id is not 0 and not null)
                {
-                    var boutiquePrix = x.Last();
+                    objetsCompte = objetsCompte.Where(y =>
+                         y.ListeSpecialiteRequise.Count == 0 ||
+                         y.ListeSpecialiteRequise.Any(z => z.Id == specialite.Id)
+                    );
+               }
 
-                    return new BoutiqueReponse
+               var listePosseder = objetsCompte
+                    .GroupBy(x => x.Boutique.Id)
+                    .Select(x =>
                     {
-                         Id = boutiquePrix.Boutique.Id,
-                         IdPrix = boutiquePrix.Id,
-                         Nom = boutiquePrix.Nom,
-                         Description = boutiquePrix.Boutique.Description,
-                         Prix = boutiquePrix.Prix,
-                         EstPosseder = true,
-                         UrlImageObjet = boutiquePrix.Boutique.NomFichier != null ? _httpContext.Request.Scheme + "://" + _httpContext.Request.Host.Value + _httpContext.Request.PathBase.Value + Constant.CHEMIN_IMG_BOUTIQUE + boutiquePrix.Boutique.NomFichier : ""
-                    };
-               }).ToArray();
+                         var boutiquePrix = x.OrderBy(p => p.Ordre).Last();
+
+                         return new BoutiqueReponse
+                         {
+                              Id = boutiquePrix.Boutique.Id,
+                              IdPrix = boutiquePrix.Id,
+                              Nom = boutiquePrix.Nom,
+                              Description = boutiquePrix.Boutique.Description,
+                              Prix = boutiquePrix.Prix,
+                              EstPosseder = true,
+                              UrlImageObjet = boutiquePrix.Boutique.NomFichier != null ? _httpContext.Request.Scheme + "://" + _httpContext.Request.Host.Value + _httpContext.Request.PathBase.Value + Constant.CHEMIN_IMG_BOUTIQUE + boutiquePrix.Boutique.NomFichier : ""
+                         };
+                    }).ToArray();
 
                return Results.Extensions.Ok(listePosseder, BoutiqueReponseContext.Default);
           }
-
-#pragma warning disable CS8602
-
-          var personnage = db.GetCollection<Personnage>().Query()
-               .Where(x => x.Id == idPersonnage)
-               .FirstOrDefault();
-
-          var specialite = personnage.Specialite;
-#pragma warning restore CS8602
 
           var liste = db.GetCollection<Boutique>()
                .Query()
@@ -122,9 +148,9 @@ public static class BoutiqueRoute
 
           var retour = liste.Select(x =>
           {
-               // recupere la liste des objet que le personnage a acheter
+               // recupere la liste des objet que le compte a acheter
                var listeAchatPersonnage = x.ListePrix.OrderBy(x => x.Ordre)
-                    .Where(y => y.ListePersonnage.Any(z => z.Id == idPersonnage))
+                    .Where(y => y.ListePersonnage.Any(z => idsCompte.Contains(z.Id)))
                     .ToArray();
 
                var objetBoutique = new BoutiqueReponse
@@ -263,6 +289,13 @@ public static class BoutiqueRoute
 
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
+          var personnage = db.GetCollection<Personnage>().FindById(idPersonnage);
+          if (personnage is null)
+               return Results.NotFound("Le personnage n'existe pas");
+
+          int idComptePrincipal = RecupererIdComptePrincipal(personnage);
+          var idsCompte = RecupererIdsCompte(db, idComptePrincipal);
+
           var listeBoutiquePrix = db.GetCollection<BoutiquePrix>().Query()
                .OrderBy(x => x.Ordre)
                .Where(x => x.Boutique.Id == _requete.IdBoutique)
@@ -273,7 +306,7 @@ public static class BoutiqueRoute
 
           foreach (var element in listeBoutiquePrix)
           {
-               var estPosseder = element.ListePersonnage.Any(x => x.Id == idPersonnage);
+               var estPosseder = element.ListePersonnage.Any(x => idsCompte.Contains(x.Id));
 
                if (element.Id == _requete.IdBoutiquePrix)
                {
@@ -288,8 +321,6 @@ public static class BoutiqueRoute
           }
 
           var boutique = listeBoutiquePrix.First(x => x.Id == _requete.IdBoutiquePrix);
-
-          var personnage = db.GetCollection<Personnage>().FindById(idPersonnage);
 
           if (boutique.Prix > personnage.NbPointBoutique)
                return Results.BadRequest("Vous n'avez pas assez de point");
@@ -482,24 +513,51 @@ public static class BoutiqueRoute
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
           var personnageCol = db.GetCollection<Personnage>();
-          var personnage = personnageCol
-               .Include(x => x.ListeBoutiquePrix)
-               .Include(x => x.ListeBoutiquePrix.Select(y => y.Boutique))
-               .FindById(_idPersonnage);
+          var personnage = personnageCol.FindById(_idPersonnage);
 
           if (personnage is null)
                return Results.NotFound("Le personnage n'existe pas");
 
-          int nbSupprime = personnage.ListeBoutiquePrix.RemoveAll(x => x.Boutique != null && x.Boutique.Id == _idBoutique);
+          int idComptePrincipal = RecupererIdComptePrincipal(personnage);
+          var idsCompte = RecupererIdsCompte(db, idComptePrincipal);
+
+          var personnagesDuCompte = personnageCol
+               .Include(x => x.ListeBoutiquePrix)
+               .Include(x => x.ListeBoutiquePrix.Select(y => y.Boutique))
+               .Query()
+               .Where(x => x.Id == idComptePrincipal || x.IdCompte == idComptePrincipal)
+               .ToList();
+
+          int nbSupprime = 0;
+          foreach (var p in personnagesDuCompte)
+          {
+               int nb = p.ListeBoutiquePrix.RemoveAll(x => x.Boutique != null && x.Boutique.Id == _idBoutique);
+               if (nb > 0)
+               {
+                    nbSupprime += nb;
+                    personnageCol.Update(p);
+               }
+          }
+
+          var boutiquePrixCol = db.GetCollection<BoutiquePrix>();
+          var listePrix = boutiquePrixCol.Query()
+               .Where(x => x.Boutique.Id == _idBoutique)
+               .ToList();
+
+          foreach (var prix in listePrix)
+          {
+               if (prix.ListePersonnage.RemoveAll(x => idsCompte.Contains(x.Id)) > 0)
+                    boutiquePrixCol.Update(prix);
+          }
+
           if (nbSupprime > 0)
           {
-               personnageCol.Update(personnage);
                back.Services.LogAuditService.Enregistrer(
                     db,
                     _httpContext,
                     "Boutique",
                     "Retrait d'un objet joueur",
-                    $"Objet #{_idBoutique} retiré à {personnage.Nom} (x{nbSupprime}).",
+                    $"Objet #{_idBoutique} retiré au compte de {personnage.Nom} (x{nbSupprime}).",
                     "Important"
                );
           }

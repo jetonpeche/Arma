@@ -20,12 +20,15 @@ public class DroitMiddleware : IEndpointFilter
           string nomMapGroupe = routeSplit[2];
           string verbeHttp = context.HttpContext.Request.Method;
 
-          if (nomMapGroupe is "test" or "bot-discord")
+          if (nomMapGroupe is "test" or "bot-discord" or "authentification")
                return await next(context);
 
           if (verbeHttp == HttpMethods.Get)
           {
-               if (nomMapGroupe is "specialite" or "grade" or "personnage")
+               if (nomMapGroupe is "specialite" or "grade")
+                    return await next(context);
+
+               if (nomMapGroupe is "personnage" && (routeSplit.Length <= 3 || routeSplit[3] != "lister-comptes"))
                     return await next(context);
 
                if (nomMapGroupe is "log" && (routeSplit.Length <= 3 || routeSplit[3] != "lister"))
@@ -39,12 +42,12 @@ public class DroitMiddleware : IEndpointFilter
 
           int idPersonnage = context.HttpContext.RecupererIdPersonnage();
 
-          var droitGroupe = db.GetCollection<Personnage>()
-               .Query()
-               .Include(x => x.DroitGroupe)
-               .Where(x => x.Id == idPersonnage)
-               .Select(x => x.DroitGroupe)
-               .FirstOrDefault();
+          var persoCol = db.GetCollection<Personnage>();
+          var perso = persoCol.Include(x => x.DroitGroupe).FindById(idPersonnage);
+          if (perso?.IdCompte is > 0)
+               perso = persoCol.Include(x => x.DroitGroupe).FindById(perso.IdCompte.Value);
+
+          var droitGroupe = perso?.DroitGroupe;
 
           if (droitGroupe is null)
             return Results.NotFound("Le personnage n'existe pas");
@@ -56,6 +59,9 @@ public class DroitMiddleware : IEndpointFilter
 
           if (nomMapGroupe is "log" && routeSplit.Length > 3 && routeSplit[3] == "lister")
                return droitGroupe.PeutVoirLogs ? await next(context) : Results.Forbid();
+
+          if (nomMapGroupe is "personnage" && routeSplit.Length > 3 && routeSplit[3] == "lister-comptes")
+               return droitGroupe.PeutVoirComptes ? await next(context) : Results.Forbid();
 
           if (nomMapGroupe is not "banque")
           {

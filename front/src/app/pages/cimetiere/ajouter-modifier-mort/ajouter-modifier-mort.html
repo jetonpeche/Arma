@@ -39,13 +39,26 @@
                 </mat-form-field>
             </jp-grid-element>
 
-            <jp-grid-element [colDefault]="12">
+            <jp-grid-element [colXs]="12" [colMd]="6">
                 <mat-form-field>
                     <mat-label>Campagne</mat-label>
                     <mat-select formControlName="idCampagne">
                         @for (campagne of listeCampagne(); track campagne.id)
                         {
                             <mat-option [value]="campagne.id">{{ campagne.nom }}</mat-option>
+                        }
+                    </mat-select>
+                </mat-form-field>
+            </jp-grid-element>
+
+            <jp-grid-element [colXs]="12" [colMd]="6">
+                <mat-form-field>
+                    <mat-label>Compte propriétaire</mat-label>
+                    <mat-select formControlName="idCompte">
+                        <mat-option [value]="null">Aucun</mat-option>
+                        @for (compte of listeCompte(); track compte.id)
+                        {
+                            <mat-option [value]="compte.id">{{ compte.nomDiscord }} — {{ compte.nom }}</mat-option>
                         }
                     </mat-select>
                 </mat-form-field>

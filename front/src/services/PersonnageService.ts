@@ -6,6 +6,7 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Personnage, PersonnageModifierRequete, PersonnageRequete } from "@models/Personnage";
 import { PersonnageMort, PersonnageMort2Requete, PersonnageMortRequete } from "@models/PersonnageMort";
 import { PersonnageReserve } from "@models/PersonnageReserve";
+import { CompteAdmin } from "@models/CompteAdmin";
 
 export class PersonnageService
 {
@@ -43,6 +44,11 @@ export class PersonnageService
         return this.http.get<PersonnageReserve[]>(`${this.BASE_API}/lister-reserve`).pipe(takeUntilDestroyed(this.destroyRef));
     }
 
+    ListerComptes(): Observable<CompteAdmin[]>
+    {
+        return this.http.get<CompteAdmin[]>(`${this.BASE_API}/lister-comptes`).pipe(takeUntilDestroyed(this.destroyRef));
+    }
+
     AjouterMort(_personnage: PersonnageMort2Requete): Observable<void>
     {
         return this.http.post<void>(`${this.BASE_API}/ajouter-mort`, _personnage).pipe(takeUntilDestroyed(this.destroyRef));
@@ -74,9 +80,9 @@ export class PersonnageService
        return this.http.patch<void>(`${this.BASE_API}/modifier-point`, _listeIdPersonnage).pipe(takeUntilDestroyed(this.destroyRef));
     }
 
-    ModifierEtatService(_etatService: string | null): Observable<void>
+    ModifierEtatService(_etatService: string | null, _idPersonnage?: number): Observable<void>
     {
-        return this.http.patch<void>(`${this.BASE_API}/modifier-etat-service`, { etatService: _etatService }).pipe(takeUntilDestroyed(this.destroyRef));
+        return this.http.patch<void>(`${this.BASE_API}/modifier-etat-service`, { etatService: _etatService, idPersonnage: _idPersonnage ?? null }).pipe(takeUntilDestroyed(this.destroyRef));
     }
 
     DeclarerMort(_idPersonnage: number, _personnageMort: PersonnageMortRequete): Observable<void>

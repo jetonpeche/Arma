@@ -17,6 +17,7 @@ export type DroitGroupe =
     peutGererFlotte: boolean,
     peutReinitialiserBoutique: boolean,
     peutVoirLogs: boolean,
+    peutVoirComptes: boolean,
     listeDroit: Droit[]
 }
 

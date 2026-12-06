@@ -1,4 +1,4 @@
-﻿﻿using LiteDB;
+﻿﻿﻿﻿using LiteDB;
 
 namespace back.Models;
 
@@ -29,9 +29,11 @@ public sealed class Personnage
 
     public Parametre Parametre { get; set; } = null!;
 
-    public string? Login { get; set; }
-    public string? Mdp { get; set; }
-    public int? IdGradeAvantMort { get; set; }
+     public string? Login { get; set; }
+     public string? Mdp { get; set; }
+     public string? DiscordId { get; set; }
+     public int? IdCompte { get; set; }
+     public int? IdGradeAvantMort { get; set; }
 
     public string NomDiscord { get; set; } = null!;
      public string Nom { get; set; } = null!;
@@ -47,10 +49,11 @@ public sealed class Personnage
 
     public int NbOperationGradeBloquer { get; set; }
 
-    public bool EstFormateur { get; set; }
+     public bool EstFormateur { get; set; }
      public bool EstFormateurSpecialite { get; set; }
      public bool FormationFaite { get; set; }
      public bool Valider { get; set; }
+     public bool EstPnj { get; set; }
 
      public DateTime? DateDerniereParticipation { get; set; }
      public DateTime DateCreation { get; set; }

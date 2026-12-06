@@ -45,6 +45,17 @@ export class ConnexionPage implements OnInit
         });
     }
 
+    protected ConnexionDiscord(): void
+    {
+        this.btnClick.set(true);
+        this.authServ.DiscordUrl('login').subscribe({
+            next: (url) => {
+                window.location.href = url.replaceAll('"', '');
+            },
+            error: () => this.btnClick.set(false)
+        });
+    }
+
     protected Valider(): void
     {
         if(this.form.invalid)
@@ -72,12 +83,7 @@ export class ConnexionPage implements OnInit
                     setTimeout(() => 
                     {
                         this.btnClick.set(false);
-                        environment.utilisateur = retour;
-                        sessionStorage.setItem("utilisateur", JSON.stringify(retour));
-                        this.authServ.estConnecter.set(true);
-                        this.authServ.droitGroupe.set(retour.droit);
-                        this.authServ.nbPointBanque.set(retour.nbPointBanque);
-                        this.authServ.peutModifierBanque.set(retour.droit.peutModifierBanque);
+                        this.authServ.FinaliserConnexion(retour);
                         this.router.navigateByUrl("/personnage");
                     }, 1500);
                 }, tempsRestant);

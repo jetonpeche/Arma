@@ -31,6 +31,7 @@ public sealed class PersonnageMort2Requete
     public string? ElogeFunebre { get; set; }
     public required int IdCampagne { get; set; }
     public EStatutDisparition Statut { get; set; }
+    public int? IdCompte { get; set; }
 }
 
 public sealed class PersonnageMortModifierRequete
@@ -42,4 +43,5 @@ public sealed class PersonnageMortModifierRequete
     public string? ElogeFunebre { get; set; }
     public required int IdCampagne { get; set; }
     public EStatutDisparition Statut { get; set; }
+    public int? IdCompte { get; set; }
 }

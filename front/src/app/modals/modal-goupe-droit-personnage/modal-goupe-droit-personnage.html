@@ -15,13 +15,13 @@
 
     @if (idDroitGroupeSelectionne() !== null)
     {
-        <div class="section-label">>> AJOUTER UN OPÉRATEUR</div>
-        <jp-autocomplete label="Rechercher un opérateur..."
+        <div class="section-label">>> AJOUTER UN COMPTE</div>
+        <jp-autocomplete label="Rechercher un compte..."
                          [dataSource]="listePersonnageAutoComplete()"
                          [formControl]="formControl" />
 
         <div class="members-header">
-            <span class="section-label">>> OPÉRATEURS AFFECTÉS</span>
+            <span class="section-label">>> COMPTES AFFECTÉS</span>
             <span class="members-count">{{ listePersonnageDroitGroupe().length }}</span>
         </div>
 
@@ -42,7 +42,7 @@
             {
                 <div class="members-empty">
                     <mat-icon>person_off</mat-icon>
-                    <span>Aucun opérateur affecté à ce groupe.</span>
+                    <span>Aucun compte affecté à ce groupe.</span>
                 </div>
             }
         </div>

@@ -45,6 +45,18 @@
                             <mat-icon>memory</mat-icon>
                             <span>Preset</span>
                         </button>
+
+                        @if (!discordLie()) {
+                            <button mat-menu-item (click)="LierDiscord()">
+                                <mat-icon>link</mat-icon>
+                                <span>Lier Discord</span>
+                            </button>
+                        } @else {
+                            <button mat-menu-item (click)="DelierDiscord()">
+                                <mat-icon>link_off</mat-icon>
+                                <span>Délier Discord</span>
+                            </button>
+                        }
                     }
                     <button mat-menu-item (click)="toggleTheme()">
                         <mat-icon>{{ estLightMode() ? 'dark_mode' : 'light_mode' }}</mat-icon>

@@ -36,6 +36,7 @@ export class AjouterModifierPersonnage implements OnInit
     protected dataSourceSpecialite = signal<AutocompleteDataSource[]>([]);
     protected listeFormation = signal<FormationLeger[]>([]);
     protected listeCampagne = signal<Campagne[]>([]);
+    protected listeCompte = signal<Personnage[]>([]);
     protected readonly EStatutDisparition = EStatutDisparition;
 
     private matDialogData = inject<Personnage>(MAT_DIALOG_DATA);
@@ -56,6 +57,7 @@ export class AjouterModifierPersonnage implements OnInit
     {
         this.ListerGrade();
         this.ListerFormationLeger();
+        this.ListerCompte();
     }
     else
     {
@@ -107,7 +109,9 @@ export class AjouterModifierPersonnage implements OnInit
       nbOperation: new FormControl<number>(this.matDialogData?.nbOperation ?? 0, [Validators.min(0)]),
       listeFormation: new FormControl<string[]>(this.matDialogData?.listeFormation ?? []),
       estFormateur: new FormControl<boolean>(this.matDialogData?.estFormateur ?? false),
-      estFormateurSpecialite: new FormControl<boolean>(this.matDialogData?.estFormateurSpecialite ?? false)
+      estFormateurSpecialite: new FormControl<boolean>(this.matDialogData?.estFormateurSpecialite ?? false),
+      estPnj: new FormControl<boolean>(this.matDialogData?.estPnj ?? false),
+      idCompte: new FormControl<number | null>(this.matDialogData?.idCompte ?? null)
     });
 
         if(this.modeMort)
@@ -117,6 +121,8 @@ export class AjouterModifierPersonnage implements OnInit
             this.form.removeControl("nomDiscord");
             this.form.removeControl("idGrade");
             this.form.removeControl("nbPointBoutique");
+            this.form.removeControl("estPnj");
+            this.form.removeControl("idCompte");
             this.form.addControl("elogeFunebre", new FormControl(null, [Validators.maxLength(1500)]));
             this.form.addControl("dateMort", new FormControl(null, [Validators.required]));
             this.form.addControl("idCampagne", new FormControl<number | null>(null, [Validators.required]));
@@ -226,6 +232,20 @@ export class AjouterModifierPersonnage implements OnInit
       next: (x) => 
       {
         this.dataSourceSpecialite.set(x.map(y => ({ value: y.id, display: y.nom })));
+      }
+    });
+  }
+
+  private ListerCompte(): void
+  {
+    this.personnageServ.Lister().subscribe({
+      next: (x) =>
+      {
+        const idActuel = this.matDialogData?.id;
+        const comptes = x
+          .filter(p => !p.idCompte && !p.estPnj && p.id !== idActuel)
+          .sort((a, b) => (a.nomDiscord || a.nom).localeCompare(b.nomDiscord || b.nom));
+        this.listeCompte.set(comptes);
       }
     });
   }

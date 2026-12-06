@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 using back.Models;
 
 namespace back.ModelsExport;
@@ -11,6 +11,7 @@ public sealed class ConnexionReponse
     public required int NbPointBanque { get; set; }
     public required Parametre Parametre { get; set; }
     public required DroitGroupeReponse? Droit { get; set; }
+    public bool DiscordLie { get; set; }
 }
 
 [JsonSerializable(typeof(ConnexionReponse))]

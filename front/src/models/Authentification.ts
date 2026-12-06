@@ -14,7 +14,8 @@ export type Authentifier =
     nbPointBoutique: number,
     nbPointBanque: number,
     droit: DroitGroupe | null,
-    parametre: Parametre
+    parametre: Parametre,
+    discordLie?: boolean
 }
 
 export type Inscription =

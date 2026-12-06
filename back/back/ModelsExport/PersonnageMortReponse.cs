@@ -16,6 +16,7 @@ public sealed class PersonnageMortReponse
     public required int? IdCampagne { get; set; }
     public required string? NomCampagne { get; set; }
     public required EStatutDisparition Statut { get; set; }
+    public int? IdCompte { get; set; }
 }
 
 [JsonSerializable(typeof(PersonnageMortReponse[]))]

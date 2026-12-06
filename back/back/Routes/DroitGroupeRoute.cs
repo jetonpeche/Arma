@@ -68,11 +68,14 @@ public static class DroitGroupeRoute
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
           var liste = db.GetCollection<Personnage>().Query()
+               .Include(x => x.DroitGroupe)
                .OrderBy(x => x.Nom)
+               .ToEnumerable()
+               .Where(x => !x.IdCompte.HasValue && (!x.EstPnj || !string.IsNullOrWhiteSpace(x.Login)))
                .Select(x => new PersonnageDroitGroupeReponse
                {
                     Id = x.Id,
-                    Nom = x.Nom,
+                    Nom = !string.IsNullOrWhiteSpace(x.NomDiscord) ? $"{x.NomDiscord} ({x.Nom})" : x.Nom,
                     IdDroitGroupe = x.DroitGroupe != null ? x.DroitGroupe.Id : null
                })
                .ToArray();
@@ -180,7 +183,7 @@ public static class DroitGroupeRoute
           var listeIdPersonnage = _requete.Select(x => x.IdPersonnage);
           var dictIdPersonnageIdDroitGroupe = _requete.ToDictionary(x => x.IdPersonnage, x => x.IdDroitGroupe);
 
-          var listeIdDroitGroupe = db.GetCollection<DroitGroupe>().Query().Select(x => x.Id).ToArray();
+          var listeIdDroitGroupe = db.GetCollection<DroitGroupe>().Query().Select(x => x.Id).ToEnumerable().ToHashSet();
           var listePersonnage = db.GetCollection<Personnage>().Query().Where(x => listeIdPersonnage.Contains(x.Id)).ToList();
 
           if (listePersonnage.Count is 0)
@@ -189,6 +192,9 @@ public static class DroitGroupeRoute
           foreach (var element in listePersonnage)
           {
                var idDroitGroupe = dictIdPersonnageIdDroitGroupe[element.Id];
+               if (idDroitGroupe.HasValue && !listeIdDroitGroupe.Contains(idDroitGroupe.Value))
+                    return Results.BadRequest("Un groupe de droit spécifié n'existe pas");
+
                element.DroitGroupe = idDroitGroupe.HasValue ? new DroitGroupe { Id = idDroitGroupe.Value } : null;
           }
 

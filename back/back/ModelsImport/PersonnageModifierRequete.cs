@@ -1,4 +1,4 @@
-﻿namespace back.ModelsImport;
+namespace back.ModelsImport;
 
 public sealed class PersonnageModifierRequete
 {
@@ -17,4 +17,6 @@ public sealed class PersonnageModifierRequete
      public bool EstFormateur { get; set; }
      public bool EstFormateurSpecialite { get; set; }
      public bool FormationFaite { get; set; }
+     public bool EstPnj { get; set; }
+     public int? IdCompte { get; set; }
 }

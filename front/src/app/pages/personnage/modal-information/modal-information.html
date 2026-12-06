@@ -86,7 +86,7 @@
                             <span class="dot"></span>
                             <span class="dot"></span>
                             <span class="terminal-title">Rapport_Operationnel.log</span>
-                            @if((droitGroupe()?.peutModifierSonEtatService && dialogData.id === idPersonnageConnecte) && !editionEtatService())
+                            @if((droitGroupe()?.peutModifierSonEtatService && EstMonPersonnage()) && !editionEtatService())
                             {
                                 <button mat-icon-button class="terminal-edit-btn" matTooltip="Modifier mon état de service" (click)="ActiverEditionEtatService()">
                                     <mat-icon>edit</mat-icon>

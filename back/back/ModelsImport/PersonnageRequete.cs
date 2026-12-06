@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 
 namespace back.ModelsImport;
 
@@ -20,6 +20,8 @@ public sealed class PersonnageRequete
      public bool FormationFaite { get; set; }
      public bool EstFormateur { get; set; }
      public bool EstFormateurSpecialite { get; set; }
+     public bool EstPnj { get; set; }
+     public int? IdCompte { get; set; }
 }
 
 [JsonSerializable(typeof(PersonnageRequete))]

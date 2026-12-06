@@ -5,6 +5,14 @@
     </div>
 
     <div class="header-actions">
+        @if (peutVoirVueComptes())
+        {
+            <button matButton="outlined" (click)="BasculerVueComptes()">
+                <mat-icon>{{ vueComptes() ? 'badge' : 'manage_accounts' }}</mat-icon>
+                {{ vueComptes() ? 'Vue dossiers' : 'Vue par compte' }}
+            </button>
+        }
+
         @if (droit.peutEcrire)
         {
             <button matButton="filled" (click)="OuvrirModalAjouterPersonne()">
@@ -26,26 +34,287 @@
 <!-- BARRE D'OUTILS TACTIQUE -->
 <div class="tactical-toolbar">
     <mat-form-field class="search-input">
-        <mat-label>Rechercher par matricule, nom ou discord</mat-label>
+        <mat-label>{{ vueComptes() ? 'Rechercher par login, Discord, personnage ou matricule' : 'Rechercher par matricule, nom ou discord' }}</mat-label>
         <mat-icon matPrefix>badge</mat-icon>
-        <input #inputRecherche matInput type="search" (keyup)="0">
+        <input #inputRecherche matInput type="search" [value]="recherche()" (input)="recherche.set(inputRecherche.value)">
     </mat-form-field>
 
-    @if(droit.peutEcrire)
-    {
-        <mat-checkbox class="tactical-checkbox" (change)="FiltrerPasValider($event)">
-            En attente de validation ({{ nbPasValider() }})
-        </mat-checkbox>
-    }
+    <div class="tactical-filters">
+        @if (!vueComptes())
+        {
+            <mat-checkbox class="tactical-checkbox" [checked]="filtreMesPersonnages()" (change)="FiltrerMesPersonnages($event)">
+                Mes personnages ({{ nbMesPersonnages() }})
+            </mat-checkbox>
+
+            <mat-checkbox class="tactical-checkbox" [checked]="filtrePnj()" (change)="FiltrerPnj($event)">
+                PNJ ({{ nbPnj() }})
+            </mat-checkbox>
+
+            @if(droit.peutEcrire)
+            {
+                <mat-checkbox class="tactical-checkbox" [checked]="pasValiderCheck()" (change)="FiltrerPasValider($event)">
+                    En attente de validation ({{ nbPasValider() }})
+                </mat-checkbox>
+            }
+        }
+        @else
+        {
+            <mat-checkbox class="tactical-checkbox" [checked]="filtreMultiPerso()" (change)="FiltrerMultiPerso($event)">
+                Multi-personnages uniquement
+            </mat-checkbox>
+        }
+    </div>
 </div>
 
+@if (vueComptes())
+{
+    <!-- VUE ADMIN PAR COMPTE -->
+    <div class="accounts-list">
+        @for (compte of comptesFiltres(); track compte.id)
+        {
+            <div class="account-card" [class.is-open]="EstOuvert(compte.id)">
+                <div class="account-header" (click)="ToggleCompte(compte.id)">
+                    <div class="account-identity">
+                        <mat-icon class="chevron-icon">{{ EstOuvert(compte.id) ? 'expand_less' : 'expand_more' }}</mat-icon>
+                        <div class="identity-text">
+                            <div class="account-title-row">
+                                <span class="account-discord">{{ compte.nomDiscord || compte.nomPrincipal }}</span>
+                                @if (compte.nomDroitGroupe)
+                                {
+                                    <span class="tag-role">{{ compte.nomDroitGroupe }}</span>
+                                }
+                                @if (compte.discordLie)
+                                {
+                                    <span class="tag-discord" matTooltip="Compte lié à Discord OAuth2">
+                                        <mat-icon>link</mat-icon> DISCORD LIÉ
+                                    </span>
+                                }
+                            </div>
+                            <div class="account-sub">
+                                <span>PRINCIPAL: {{ compte.nomPrincipal }}</span>
+                                @if (compte.login)
+                                {
+                                    <span> // LOGIN: {{ compte.login }}</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="account-metrics">
+                        <span class="metric-pill credits" matTooltip="Crédits boutique du compte">
+                            <mat-icon>account_balance_wallet</mat-icon>
+                            {{ compte.nbPointBoutique }} CR
+                        </span>
+                        <span class="metric-pill alive" matTooltip="Personnages vivants">
+                            <mat-icon>person</mat-icon>
+                            {{ compte.personnagesVivants.length }}
+                        </span>
+                        <span class="metric-pill dead" matTooltip="Personnages K.I.A / M.I.A">
+                            <mat-icon>military_tech</mat-icon>
+                            {{ compte.personnagesMorts.length }}
+                        </span>
+                        <span class="metric-pill items" matTooltip="Objets achetés en boutique">
+                            <mat-icon>inventory_2</mat-icon>
+                            {{ compte.objetsAchetes.length }}
+                        </span>
+                    </div>
+                </div>
+
+                @if (EstOuvert(compte.id))
+                {
+                    <div class="account-body">
+                        <mat-tab-group animationDuration="150ms">
+                            <mat-tab [label]="'Vivants (' + compte.personnagesVivants.length + ')'">
+                                <div class="account-tab-content">
+                                    <div class="account-characters-list">
+                                        @for (perso of compte.personnagesVivants; track perso.id)
+                                        {
+                                            <div class="mini-perso-card" [class.is-primary]="perso.id === compte.id">
+                                                <div class="mini-perso-left">
+                                                    @if (perso.urlPhotoIdentite)
+                                                    {
+                                                        <img class="mini-avatar" [src]="perso.urlPhotoIdentite" [alt]="perso.nom">
+                                                    }
+                                                    @else
+                                                    {
+                                                        <div class="mini-avatar placeholder"><mat-icon>person</mat-icon></div>
+                                                    }
+
+                                                    <div class="mini-perso-info">
+                                                        <div class="mini-perso-top">
+                                                            <span class="mini-rank">{{ perso.grade?.nomRaccourci || 'N/A' }}</span>
+                                                            <strong class="mini-name">{{ perso.nom }}</strong>
+                                                            @if (perso.id === compte.id)
+                                                            {
+                                                                <span class="mini-badge primary">PRINCIPAL</span>
+                                                            }
+                                                            @if (perso.estPnj)
+                                                            {
+                                                                <span class="mini-badge pnj">PNJ</span>
+                                                            }
+                                                            @if (!perso.estValider)
+                                                            {
+                                                                <span class="mini-badge pending">EN ATTENTE</span>
+                                                            }
+                                                        </div>
+                                                        <div class="mini-perso-meta">
+                                                            <span>MAT: {{ perso.matricule }}</span>
+                                                            <span>SPÉ: {{ perso.specialite?.nom || 'N/A' }}</span>
+                                                            <span>OPS: {{ perso.nbOperation }}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="mini-perso-actions">
+                                                    <button mat-icon-button matTooltip="Dossier &amp; médailles" (click)="OuvrirModalInformation(perso)">
+                                                        <mat-icon>info</mat-icon>
+                                                    </button>
+                                                    @if (droit.peutEcrire)
+                                                    {
+                                                        <button mat-icon-button matTooltip="Modifier" (click)="OuvrirModalAjouterPersonne(perso)">
+                                                            <mat-icon>edit_document</mat-icon>
+                                                        </button>
+                                                    }
+                                                    @if (droit.peutEcrire || droitGroupe()?.peutGererCimetiere)
+                                                    {
+                                                        <button mat-icon-button class="text-danger" matTooltip="Déclarer K.I.A / M.I.A" (click)="OuvrirModalDeclarerMort(perso)">
+                                                            <mat-icon>dangerous</mat-icon>
+                                                        </button>
+                                                    }
+                                                    @if (droit.peutSupprimer)
+                                                    {
+                                                        <button mat-icon-button class="text-danger" matTooltip="Supprimer définitivement" (click)="OuvrirModalSupprimer(perso)">
+                                                            <mat-icon>delete_forever</mat-icon>
+                                                        </button>
+                                                    }
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </mat-tab>
+
+                            <mat-tab [label]="'K.I.A / M.I.A (' + compte.personnagesMorts.length + ')'">
+                                <div class="account-tab-content">
+                                    @if (compte.personnagesMorts.length > 0)
+                                    {
+                                        <div class="account-characters-list">
+                                            @for (mort of compte.personnagesMorts; track mort.id)
+                                            {
+                                                <div class="mini-perso-card is-dead">
+                                                    <div class="mini-perso-left">
+                                                        <div class="mini-avatar placeholder dead-icon">
+                                                            <mat-icon>military_tech</mat-icon>
+                                                        </div>
+                                                        <div class="mini-perso-info">
+                                                            <div class="mini-perso-top">
+                                                                <span class="mini-badge" [class.mia]="mort.statut === EStatutDisparition.MIA" [class.kia]="mort.statut !== EStatutDisparition.MIA">
+                                                                    {{ mort.statut === EStatutDisparition.MIA ? 'M.I.A' : 'K.I.A' }}
+                                                                </span>
+                                                                <strong class="mini-name">{{ mort.nom }}</strong>
+                                                                <span class="mini-rank">{{ mort.nomGrade || 'N/A' }}</span>
+                                                            </div>
+                                                            <div class="mini-perso-meta">
+                                                                <span>SPÉ: {{ mort.nomSpecialite || 'N/A' }}</span>
+                                                                <span>OPS: {{ mort.nbOperation }}</span>
+                                                                <span>DÉCÈS: {{ mort.dateMort }}</span>
+                                                                @if (mort.nomCampagne)
+                                                                {
+                                                                    <span>CAMPAGNE: {{ mort.nomCampagne }}</span>
+                                                                }
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="mini-perso-actions">
+                                                        @if (droit.peutEcrire || droitGroupe()?.peutGererCimetiere)
+                                                        {
+                                                            <button mat-icon-button matTooltip="Modifier" (click)="OuvrirModalModifierMort(mort)">
+                                                                <mat-icon>edit</mat-icon>
+                                                            </button>
+                                                        }
+                                                        @if (droit.peutSupprimer || droitGroupe()?.peutGererCimetiere)
+                                                        {
+                                                            <button mat-icon-button class="text-danger" matTooltip="Supprimer" (click)="SupprimerMort(mort)">
+                                                                <mat-icon>delete_forever</mat-icon>
+                                                            </button>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                    @else
+                                    {
+                                        <div class="empty-tab">Aucun personnage tombé au combat lié à ce compte.</div>
+                                    }
+                                </div>
+                            </mat-tab>
+
+                            <mat-tab [label]="'Objets achetés (' + compte.objetsAchetes.length + ')'">
+                                <div class="account-tab-content">
+                                    @if (compte.objetsAchetes.length > 0)
+                                    {
+                                        <div class="account-items-grid">
+                                            @for (objet of compte.objetsAchetes; track objet.id)
+                                            {
+                                                <div class="shop-item-card">
+                                                    <div class="shop-item-img">
+                                                        @if (objet.urlImageObjet)
+                                                        {
+                                                            <img [src]="objet.urlImageObjet" [alt]="objet.nom">
+                                                        }
+                                                        @else
+                                                        {
+                                                            <mat-icon>military_tech</mat-icon>
+                                                        }
+                                                    </div>
+
+                                                    <div class="shop-item-body">
+                                                        <div class="shop-item-title">{{ objet.nom }}</div>
+                                                        <div class="shop-item-price">{{ objet.prix }} CR</div>
+                                                        @if (objet.description)
+                                                        {
+                                                            <div class="shop-item-desc">{{ objet.description }}</div>
+                                                        }
+                                                    </div>
+
+                                                    @if (droitBoutique?.peutSupprimer || droitGroupe()?.peutReinitialiserBoutique)
+                                                    {
+                                                        <button mat-icon-button class="text-danger" matTooltip="Retirer cet objet du compte" (click)="RetirerObjetCompte(compte, objet)">
+                                                            <mat-icon>delete</mat-icon>
+                                                        </button>
+                                                    }
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                    @else
+                                    {
+                                        <div class="empty-tab">Aucun objet acheté en boutique pour ce compte.</div>
+                                    }
+                                </div>
+                            </mat-tab>
+                        </mat-tab-group>
+                    </div>
+                }
+            </div>
+        }
+        @empty
+        {
+            <div class="empty-tab">Aucun compte ne correspond à votre recherche.</div>
+        }
+    </div>
+}
+@else
+{
 <!-- GRILLE DES CARTES D'IDENTITÉ -->
 <div class="dossier-grid">
 
-    @for (element of Rechercher(inputRecherche.value); track element.id) 
+    @for (element of listePersonnage(); track element.id) 
     {
         <!-- CHÂSSIS DU DOSSIER -->
-        <div class="dossier-card" [class.is-navy]="element.estNavy" [class.is-marines]="!element.estNavy">
+        <div class="dossier-card" [class.is-navy]="element.estNavy" [class.is-marines]="!element.estNavy" [class.is-pnj]="element.estPnj">
             
             <!-- EN-TÊTE OFFICIEL UNSC & COMMANDES TACTIQUES -->
             <div class="dossier-header">
@@ -57,7 +326,7 @@
                 <div class="header-right-panel">
                     <!-- Barre d'outils d'action rapatriée en haut -->
                     <div class="dossier-actions">
-                        @if (droitFichier.peutEcrire || (droitGroupe()?.peutModifierSaPhoto && element.id === idPersonnageConnecte)) 
+                        @if (droitFichier.peutEcrire || (droitGroupe()?.peutModifierSaPhoto && EstMonPersonnage(element))) 
                         {
                             <jp-input-file-btn matIconButton class="btn-icon" matTooltip="Photo" icon="photo_camera" (fileChange)="UploadFichier(element.id, $any($event))" accept=".png, .jpg, .webp, .jpeg" />
                         }
@@ -111,9 +380,24 @@
                     
                     <!-- Identité -->
                     <div class="character-identity">
-                        <span class="rank-text">{{ element.grade?.nom }} ({{ element.grade?.nomRaccourci }})</span>
+                        <div class="identity-top-row">
+                            <span class="rank-text">{{ element.grade?.nom }} ({{ element.grade?.nomRaccourci }})</span>
+                            @if (element.estPnj)
+                            {
+                                <span class="pnj-badge" matTooltip="Personnage Non-Joueur (PNJ)">
+                                    <mat-icon>smart_toy</mat-icon>
+                                    <span>PNJ</span>
+                                </span>
+                            }
+                        </div>
                         <h2 class="name-text">{{ element.nom }}</h2>
-                        <span class="discord-tag">DISCORD: {{ element.nomDiscord }}</span>
+                        <span class="discord-tag">
+                            DISCORD: {{ element.nomDiscord }}
+                            @if (element.nomCompte)
+                            {
+                                <span class="owner-tag"> // COMPTE: {{ element.nomCompte }}</span>
+                            }
+                        </span>
                     </div>
 
                     <!-- Grille d'attributs -->
@@ -209,3 +493,46 @@
         </div>
     }
 </div>
+
+@if (mesPersonnagesMorts().length > 0)
+{
+    <div class="fallen-section">
+        <div class="fallen-section-header">
+            <mat-icon>military_tech</mat-icon>
+            <h2>Mes personnages tombés au combat ({{ mesPersonnagesMorts().length }})</h2>
+        </div>
+
+        <div class="fallen-grid">
+            @for (mort of mesPersonnagesMorts(); track mort.id)
+            {
+                <div class="fallen-card">
+                    <div class="fallen-card-top">
+                        <div>
+                            <div class="fallen-grade">{{ mort.nomGrade || 'UNSC' }}</div>
+                            <h3 class="fallen-name">{{ mort.nom }}</h3>
+                        </div>
+                        <span class="fallen-status" [class.is-mia]="mort.statut === EStatutDisparition.MIA">
+                            {{ mort.statut === EStatutDisparition.MIA ? 'M.I.A' : 'K.I.A' }}
+                        </span>
+                    </div>
+
+                    <div class="fallen-meta">
+                        <span><strong>SPÉCIALITÉ:</strong> {{ mort.nomSpecialite || 'N/A' }}</span>
+                        <span><strong>OPÉRATIONS:</strong> {{ mort.nbOperation }}</span>
+                        <span><strong>DATES:</strong> {{ mort.dateNaissance }} — {{ mort.dateMort }}</span>
+                        @if (mort.nomCampagne)
+                        {
+                            <span><strong>CAMPAGNE:</strong> {{ mort.nomCampagne }}</span>
+                        }
+                    </div>
+
+                    @if (mort.elogeFunebre)
+                    {
+                        <p class="fallen-eulogy">« {{ mort.elogeFunebre }} »</p>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+}

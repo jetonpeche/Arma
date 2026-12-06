@@ -25,4 +25,6 @@ public sealed class PersonnageMort
     public Campagne? Campagne { get; set; }
 
     public EStatutDisparition Statut { get; set; } = EStatutDisparition.KIA;
+
+    public int? IdCompte { get; set; }
 }

@@ -16,7 +16,8 @@ export type PersonnageMortRequete =
     dateMort: string,
     elogeFunebre: string | null,
     idCampagne: number,
-    statut: EStatutDisparition
+    statut: EStatutDisparition,
+    idCompte?: number | null
 }
 
 export type PersonnageMort2Requete = 
@@ -29,7 +30,8 @@ export type PersonnageMort2Requete =
     idSpecialite: number,
     idGrade: number,
     idCampagne: number,
-    statut: EStatutDisparition
+    statut: EStatutDisparition,
+    idCompte?: number | null
 }
 
 export type PersonnageMortModifierRequete = Omit<PersonnageMort2Requete, "idSpecialite" | "idGrade">;
@@ -46,5 +48,6 @@ export type PersonnageMort =
     elogeFunebre: string | null,
     idCampagne: number | null,
     nomCampagne: string | null,
-    statut: EStatutDisparition
+    statut: EStatutDisparition,
+    idCompte: number | null
 }

@@ -26,6 +26,9 @@ export type Personnage =
     dateCreation: Date,
     estValider: boolean,
     estNavy: boolean,
+    estPnj: boolean,
+    idCompte: number | null,
+    nomCompte: string | null,
     listeMedaille: { id: number, nom: string, urlImage: string }[]
 }
 
@@ -45,6 +48,8 @@ export type PersonnageRequete =
     groupeSanguin: string,
     etatService: string | null,
     formationFaite: boolean,
+    estPnj: boolean,
+    idCompte: number | null,
     idGrade: number,
     idPlaneteOrigine: number,
     idSpecialite: number | null
@@ -62,6 +67,8 @@ export type PersonnageModifierRequete =
     estFormateur: boolean,
     estFormateurSpecialite: boolean,
     formationFaite: boolean,
+    estPnj: boolean,
+    idCompte: number | null,
     idGrade: number,
     idPlaneteOrigine: number,
     idSpecialite: number | null

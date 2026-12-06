@@ -35,9 +35,11 @@ public static class FichierRoute
                     .FirstOrDefault();
 
                bool peutEcrireFichier = droitGroupe?.ListeDroit.FirstOrDefault(x => x.RouteGroupe == "upload-fichier")?.PeutEcrire ?? false;
+               bool estMonPersonnage = _requete.idRessource == idPersonnage
+                    || dbVerif.GetCollection<Personnage>().Exists(x => x.Id == _requete.idRessource && x.IdCompte == idPersonnage);
                bool peutModifierSaPhoto = droitGroupe?.PeutModifierSaPhoto == true
                     && _requete.TypeRessource == ETypeRessource.Personnage
-                    && _requete.idRessource == idPersonnage;
+                    && estMonPersonnage;
 
                if (!peutEcrireFichier && !peutModifierSaPhoto)
                     return Results.Forbid();

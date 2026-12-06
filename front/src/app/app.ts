@@ -77,6 +77,7 @@ export class App implements OnInit
     });
 
     protected droitLogs = computed(() => this.authServ.droitGroupe()?.peutVoirLogs ?? false);
+    protected discordLie = computed(() => this.authServ.discordLie());
 
     constructor(private breakpointObserver: BreakpointObserver) 
     {
@@ -95,6 +96,9 @@ export class App implements OnInit
 
     ngOnInit(): void 
     {
+        if (this.TraiterRetourDiscord())
+            return;
+
         const userJson = sessionStorage.getItem("utilisateur");
 
         if (userJson) 
@@ -112,6 +116,7 @@ export class App implements OnInit
                     this.authServ.nbPointBanque.set(utilisateur.nbPointBanque);
                     this.authServ.peutModifierBanque.set(utilisateur.droit.peutModifierBanque);
                     this.authServ.droitGroupe.set(utilisateur.droit);
+                    this.authServ.discordLie.set(!!utilisateur.discordLie);
                     this.authServ.estConnecter.set(true); 
                 } 
                 else 
@@ -233,6 +238,67 @@ export class App implements OnInit
         this.router.navigateByUrl("/connexion");
     }
 
+    protected LierDiscord(): void
+    {
+        this.authServ.DiscordUrl('link').subscribe({
+            next: (url) => {
+                window.location.href = url.replaceAll('"', '');
+            }
+        });
+    }
+
+    private TraiterRetourDiscord(): boolean
+    {
+        const params = new URLSearchParams(window.location.search);
+        const code = params.get('code');
+        const state = params.get('state');
+
+        if (!code || !state)
+            return false;
+
+        // Nettoie l'URL (compatible HashLocationStrategy)
+        window.history.replaceState({}, '', '/');
+
+        if (state.startsWith('link:'))
+        {
+            this.authServ.DiscordLier(code, state).subscribe({
+                next: (retour) => {
+                    this.authServ.FinaliserConnexion(retour);
+                    this.snackbarServ.Ok("Compte Discord lié avec succès");
+                    this.router.navigateByUrl("/personnage");
+                },
+                error: () => this.router.navigateByUrl("/personnage")
+            });
+        }
+        else
+        {
+            this.authServ.DiscordConnexion(code).subscribe({
+                next: (retour) => {
+                    this.authServ.FinaliserConnexion(retour);
+                    this.router.navigateByUrl("/personnage");
+                },
+                error: () => this.router.navigateByUrl("/connexion")
+            });
+        }
+
+        return true;
+    }
+
+    protected DelierDiscord(): void
+    {
+        this.authServ.DiscordDelier().subscribe({
+            next: () => {
+                this.authServ.discordLie.set(false);
+                if (environment.utilisateur)
+                {
+                    environment.utilisateur.discordLie = false;
+                    sessionStorage.setItem("utilisateur", JSON.stringify(environment.utilisateur));
+                }
+                this.snackbarServ.Ok("Compte Discord dissocié");
+            }
+        });
+    }
+
     protected Deconnexion(): void
     {
         this.deconnexionEnCours.set(true);
@@ -269,6 +335,7 @@ export class App implements OnInit
         this.authServ.peutModifierBanque.set(false);
         this.authServ.nbPointBanque.set(0);
         this.authServ.droitGroupe.set(null);
+        this.authServ.discordLie.set(false);
         sessionStorage.removeItem("utilisateur");
         environment.utilisateur = null;
         this.router.navigateByUrl("/");

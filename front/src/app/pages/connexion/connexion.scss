@@ -144,6 +144,65 @@
     }
 }
 
+.unsc-discord-login {
+    padding: 0 32px 24px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    .oauth-divider {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: 'Courier New', Courier, monospace;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+        color: var(--mat-sys-on-surface-variant);
+        opacity: 0.75;
+
+        &::before, &::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: color-mix(in srgb, var(--mat-sys-outline-variant) 50%, transparent);
+        }
+    }
+
+    .btn-discord-oauth {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 11px 16px;
+        background-color: color-mix(in srgb, var(--mat-sys-primary) 12%, var(--mat-sys-surface-container-highest));
+        color: var(--mat-sys-primary);
+        border: none;
+        border-left: 3px solid var(--mat-sys-primary);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mat-sys-primary) 45%, transparent);
+        clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+        font-family: 'Courier New', Courier, monospace;
+        font-weight: 900;
+        font-size: 0.85rem;
+        letter-spacing: 1.5px;
+        cursor: pointer;
+        transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+
+        &:hover:not(:disabled) {
+            background-color: var(--mat-sys-primary);
+            color: var(--mat-sys-on-primary);
+            box-shadow: 0 0 14px color-mix(in srgb, var(--mat-sys-primary) 45%, transparent);
+            transform: translateY(-1px);
+        }
+
+        &:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    }
+}
+
 /* =========================================================
    COMPATIBILITÉ MOBILE DU DESIGN
    ========================================================= */
