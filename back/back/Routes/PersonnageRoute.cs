@@ -91,7 +91,8 @@ public static class PersonnageRoute
      static PersonnageReponse VersPersonnageReponse(
           Personnage x,
           string baseUrl,
-          Dictionary<int, string> nomParCompte
+          Dictionary<int, string> nomParCompte,
+          Dictionary<int, int> pointsParCompte
      ) => new()
      {
           Id = x.Id,
@@ -108,7 +109,7 @@ public static class PersonnageRoute
           NbOperation = x.NbOperation,
           Nom = x.Nom,
           NbOperationGradeBloquer = x.NbOperationGradeBloquer,
-          NbPointBoutique = x.NbPointBoutique,
+          NbPointBoutique = x.IdCompte.HasValue && pointsParCompte.TryGetValue(x.IdCompte.Value, out var ptsCompte) ? ptsCompte : x.NbPointBoutique,
           NomDiscord = x.NomDiscord,
           EtatService = x.EtatService,
           DateNaissance = x.DateNaissance,
@@ -160,9 +161,10 @@ public static class PersonnageRoute
                x => x.Id,
                x => !string.IsNullOrWhiteSpace(x.NomDiscord) ? x.NomDiscord : x.Nom
           );
+          var pointsParCompte = tousPersonnages.ToDictionary(x => x.Id, x => x.NbPointBoutique);
 
           var liste = tousPersonnages
-               .Select(x => VersPersonnageReponse(x, baseUrl, nomParCompte))
+               .Select(x => VersPersonnageReponse(x, baseUrl, nomParCompte, pointsParCompte))
                .ToArray();
 
         return Results.Extensions.Ok(liste, PersonnageReponseContext.Default);
@@ -252,6 +254,7 @@ public static class PersonnageRoute
                x => x.Id,
                x => !string.IsNullOrWhiteSpace(x.NomDiscord) ? x.NomDiscord : x.Nom
           );
+          var pointsParCompte = tousPersonnages.ToDictionary(x => x.Id, x => x.NbPointBoutique);
 
           var comptesPrincipaux = tousPersonnages
                .Where(x => !x.IdCompte.HasValue && (!x.EstPnj || !string.IsNullOrWhiteSpace(x.Login)))
@@ -314,7 +317,7 @@ public static class PersonnageRoute
                     DiscordLie = !string.IsNullOrWhiteSpace(compte.DiscordId),
                     NomDroitGroupe = compte.DroitGroupe?.Nom,
                     NbPointBoutique = compte.NbPointBoutique,
-                    PersonnagesVivants = persosDuCompte.Select(x => VersPersonnageReponse(x, baseUrl, nomParCompte)).ToArray(),
+                    PersonnagesVivants = persosDuCompte.Select(x => VersPersonnageReponse(x, baseUrl, nomParCompte, pointsParCompte)).ToArray(),
                     PersonnagesMorts = mortsDuCompte,
                     ObjetsAchetes = objetsAchetes
                };
@@ -455,7 +458,19 @@ public static class PersonnageRoute
           personnageBdd.FormationFaite = _requete.FormationFaite;
           personnageBdd.EstPnj = _requete.EstPnj;
           personnageBdd.IdCompte = (_requete.IdCompte is > 0 && _requete.IdCompte != _idPersonnage) ? _requete.IdCompte : null;
-          personnageBdd.NbPointBoutique = _requete.NbPointBoutique;
+          if (personnageBdd.IdCompte.HasValue)
+          {
+               var comptePrincipal = col.FindById(personnageBdd.IdCompte.Value);
+               if (comptePrincipal is not null)
+               {
+                    comptePrincipal.NbPointBoutique = _requete.NbPointBoutique;
+                    col.Update(comptePrincipal);
+               }
+          }
+          else
+          {
+               personnageBdd.NbPointBoutique = _requete.NbPointBoutique;
+          }
           personnageBdd.DateDerniereParticipation = personnageBdd.DateDerniereParticipation;
           personnageBdd.NomFichierPhotoIdentite = personnageBdd.NomFichierPhotoIdentite;
           personnageBdd.DateNaissance = _requete.DateNaissance.XSS();
@@ -624,6 +639,8 @@ public static class PersonnageRoute
           if (listePersonnage.Length is 0)
                return Results.BadRequest("Aucun personnage");
 
+          var pointsParCompte = new Dictionary<int, int>();
+
           foreach (var element in listePersonnage)
           {
                element.DateDerniereParticipation = DateTime.UtcNow;
@@ -639,9 +656,11 @@ public static class PersonnageRoute
                     continue;
                }
 
+               int idCompte = element.IdCompte is > 0 ? element.IdCompte.Value : element.Id;
+
                if(element.Grade is not null)
                {
-                    element.NbPointBoutique += element.Grade.NbPointBoutiqueGagnerParOperation;
+                    pointsParCompte[idCompte] = pointsParCompte.GetValueOrDefault(idCompte) + element.Grade.NbPointBoutiqueGagnerParOperation;
 
                     // passe si le grade actuel est un grade qui ne peut pas être atteind par le nombre d'opération requise
                     if (element.Grade.EstHonorifique || element.Grade.CandidatureRequise)
@@ -653,10 +672,32 @@ public static class PersonnageRoute
                          element.Grade = prochainGrade;
                }
                else
-                    element.NbPointBoutique++;
+                    pointsParCompte[idCompte] = pointsParCompte.GetValueOrDefault(idCompte) + 1;
+          }
+
+          var parId = listePersonnage.ToDictionary(x => x.Id);
+          var comptesExternesAMettreAJour = new List<Personnage>();
+
+          foreach (var (idCompte, points) in pointsParCompte)
+          {
+               if (parId.TryGetValue(idCompte, out var persoDansListe))
+               {
+                    persoDansListe.NbPointBoutique += points;
+               }
+               else
+               {
+                    var compte = personnageCol.FindById(idCompte);
+                    if (compte is not null)
+                    {
+                         compte.NbPointBoutique += points;
+                         comptesExternesAMettreAJour.Add(compte);
+                    }
+               }
           }
 
           personnageCol.Update(listePersonnage);
+          if (comptesExternesAMettreAJour.Count > 0)
+               personnageCol.Update(comptesExternesAMettreAJour);
 
           var nomAuteur = personnageCol.Query().Where(x => x.Id == _httpContext.RecupererIdPersonnage()).Select(x => x.Nom).First();
 
@@ -787,8 +828,22 @@ public static class PersonnageRoute
                .Select(x => x.NbPoint)
                .FirstOrDefault();
 
-          personnage.NbPointBoutique -= nbPointMedaille;
-          db.GetCollection<Personnage>().Update(personnage);
+          var persoCol = db.GetCollection<Personnage>();
+          if (personnage.IdCompte is > 0)
+          {
+               var comptePrincipal = persoCol.FindById(personnage.IdCompte.Value);
+               if (comptePrincipal is not null)
+               {
+                    comptePrincipal.NbPointBoutique = Math.Max(0, comptePrincipal.NbPointBoutique - nbPointMedaille);
+                    persoCol.Update(comptePrincipal);
+               }
+          }
+          else
+          {
+               personnage.NbPointBoutique = Math.Max(0, personnage.NbPointBoutique - nbPointMedaille);
+          }
+
+          persoCol.Update(personnage);
 
           return Results.NoContent();
      }

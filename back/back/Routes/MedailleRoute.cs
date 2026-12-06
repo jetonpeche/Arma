@@ -1,4 +1,4 @@
-﻿using back.Extensions;
+using back.Extensions;
 using back.Models;
 using back.ModelsExport;
 using back.ModelsImport;
@@ -133,8 +133,12 @@ public static class MedailleRoute
                .Select(x => x.Nom)
                .First();
 
+          var pointsParCompte = new Dictionary<int, int>();
+
           foreach (var element in listePersonnage)
           {
+               int idCompte = element.IdCompte is > 0 ? element.IdCompte.Value : element.Id;
+
                if (!element.ListeMedaille.Any(x => x.Medaille.Id == _requete.IdMedaille))
                {
                     element.ListeMedaille.Add(new()
@@ -144,7 +148,7 @@ public static class MedailleRoute
                          Quantite = 1
                     });
 
-                    element.NbPointBoutique += medaille.NbPoint;
+                    pointsParCompte[idCompte] = pointsParCompte.GetValueOrDefault(idCompte) + medaille.NbPoint;
 
                     db.GetCollection<Historique>().Insert(new Historique
                     {
@@ -160,7 +164,7 @@ public static class MedailleRoute
                     var medaillePersonnage = element.ListeMedaille.First(x => x.Medaille.Id == medaille.Id);
                     medaillePersonnage.Quantite += 1;
 
-                    element.NbPointBoutique += medaille.NbPoint;
+                    pointsParCompte[idCompte] = pointsParCompte.GetValueOrDefault(idCompte) + medaille.NbPoint;
 
                     db.GetCollection<Historique>().Insert(new Historique
                     {
@@ -170,7 +174,33 @@ public static class MedailleRoute
                }
           }
 
-          db.GetCollection<Personnage>().Update(listePersonnage);
+          var persoCol = db.GetCollection<Personnage>();
+          var parId = listePersonnage.ToDictionary(x => x.Id);
+          var comptesExternes = new List<Personnage>();
+
+          foreach (var (idCompte, points) in pointsParCompte)
+          {
+               if (points <= 0)
+                    continue;
+
+               if (parId.TryGetValue(idCompte, out var persoDansListe))
+               {
+                    persoDansListe.NbPointBoutique += points;
+               }
+               else
+               {
+                    var compte = persoCol.FindById(idCompte);
+                    if (compte is not null)
+                    {
+                         compte.NbPointBoutique += points;
+                         comptesExternes.Add(compte);
+                    }
+               }
+          }
+
+          persoCol.Update(listePersonnage);
+          if (comptesExternes.Count > 0)
+               persoCol.Update(comptesExternes);
 
           return Results.NoContent();
      }
