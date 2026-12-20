@@ -2,14 +2,10 @@ using back.Enums;
 using back.Extensions;
 using back.Models;
 using back.ModelsExport;
-using back.ModelsImport.botDiscord;
 using LiteDB;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Caching.Memory;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.RegularExpressions;
-using PartiellePersonnage = (int Id, string Nom, string NomDiscord);
 
 namespace back.Routes;
 
@@ -17,7 +13,10 @@ public static class BotDiscordRoute
 {
      public static RouteGroupBuilder AjouterRouteBotDiscord(this RouteGroupBuilder builder)
      {
-          builder.MapPost("voter", VoterAsync)
+          builder.MapPost("voter/{discordId}", VoterParDiscordIdAsync)
+               .WithDescription("Enregistrer un vote via le Discord ID de l'utilisateur")
+               .AllowAnonymous()
+               .RequireRateLimiting("public-anti-spam")
                .ProducesNotFound()
                .ProducesNoContent();
 
@@ -224,62 +223,49 @@ public static class BotDiscordRoute
           return Results.Extensions.Ok(campagnes, BotDiscordReponseContext.Default);
      }
 
-     static async Task<IResult> VoterAsync(
-          [FromServices] IMemoryCache _cache,
-          [FromBody] VoterRequete _requete
+     static async Task<IResult> VoterParDiscordIdAsync(
+          HttpContext _httpContext,
+          [FromServices] IConfiguration _config,
+          [FromRoute] string discordId
      )
      {
-          if(string.IsNullOrWhiteSpace(_requete.PersonnageRechercher) || _requete.PersonnageRechercher == "Un joueur")
+          if (VerifierCleBot(_httpContext, _config) is { } erreurAuth)
+               return erreurAuth;
+
+          if (string.IsNullOrWhiteSpace(discordId))
                return Results.NotFound();
 
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
-          var liste = _requete.PersonnageRechercher.Split(" ", StringSplitOptions.RemoveEmptyEntries)
-               .Where(x => x.Length > 2)
-               .Select(Regex.Escape)
-               .ToArray();
+          var persoCol = db.GetCollection<Personnage>();
+          var perso = persoCol.Query()
+               .Where(x => x.DiscordId == discordId)
+               .FirstOrDefault();
 
-          if (liste.Count() == 0)
+          if (perso is null)
                return Results.NotFound();
 
-          var regex = new Regex($"({string.Join('|', liste)})", RegexOptions.IgnoreCase);
+          int idCompte = perso.IdCompte is > 0 ? perso.IdCompte.Value : perso.Id;
+          var comptePrincipal = perso.Id == idCompte ? perso : (persoCol.FindById(idCompte) ?? perso);
 
-          PartiellePersonnage[] listePartiellePersonnage = [];
-          var personnageCol = db.GetCollection<Personnage>();
+          var config = VoteRoute.ObtenirConfig(db);
+          int nbVotesRequis = config.NbVotesRequis > 0 ? config.NbVotesRequis : 10;
 
-          if (_cache.TryGetValue("listePartiellePersonnage", out PartiellePersonnage[]? listeCache))
-               listePartiellePersonnage = listeCache!;
-          
-          else
+          comptePrincipal.NbVote += 1;
+          if (comptePrincipal.NbVote >= nbVotesRequis)
           {
-               listePartiellePersonnage = personnageCol.Query()
-                    .Select(x => new { x.Id, x.Nom, x.NomDiscord })
-                    .ToEnumerable()
-                    .Select(x => new PartiellePersonnage(x.Id, x.Nom, x.NomDiscord))
-                    .ToArray();
-
-               _cache.Set("listePartiellePersonnage", listePartiellePersonnage, TimeSpan.FromMinutes(5));
+               int paliers = comptePrincipal.NbVote / nbVotesRequis;
+               comptePrincipal.NbPointBoutique += paliers * config.NbPointsBoutiqueGagnes;
+               comptePrincipal.NbVote %= nbVotesRequis;
           }
 
-          var personnage = listePartiellePersonnage.FirstOrDefault(x => regex.IsMatch(x.Nom));
+          persoCol.Update(comptePrincipal);
 
-          if (personnage == default)
+          db.GetCollection<VoteHistorique>().Insert(new VoteHistorique
           {
-               personnage = listePartiellePersonnage.FirstOrDefault(x => regex.IsMatch(x.NomDiscord));
-
-               if (personnage == default)
-                    return Results.NotFound();
-          }
-
-          // au 10e vote ajoute 1 point boutique et met à 0 le nombre de vote
-          personnageCol.UpdateMany(
-               x => new Personnage
-               { 
-                    NbPointBoutique = x.NbVote == 9 ? x.NbPointBoutique + 1 : x.NbPointBoutique,
-                    NbVote = x.NbVote == 9 ? 0 : x.NbVote + 1,
-               }, 
-               x => x.Id == personnage.Id
-          );
+               IdCompte = idCompte,
+               DateVote = DateTime.UtcNow
+          });
 
           return Results.NoContent();
      }

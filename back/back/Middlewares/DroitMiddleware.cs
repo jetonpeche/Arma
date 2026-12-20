@@ -25,7 +25,7 @@ public class DroitMiddleware : IEndpointFilter
 
           if (verbeHttp == HttpMethods.Get)
           {
-               if (nomMapGroupe is "specialite" or "grade")
+               if (nomMapGroupe is "specialite" or "grade" or "vote")
                     return await next(context);
 
                if (nomMapGroupe is "personnage" && (routeSplit.Length <= 3 || routeSplit[3] != "lister-comptes"))
@@ -62,6 +62,9 @@ public class DroitMiddleware : IEndpointFilter
 
           if (nomMapGroupe is "personnage" && routeSplit.Length > 3 && routeSplit[3] == "lister-comptes")
                return droitGroupe.PeutVoirComptes ? await next(context) : Results.Forbid();
+
+          if (nomMapGroupe is "vote" && verbeHttp == HttpMethods.Put && routeSplit.Length > 3 && routeSplit[3] == "config")
+               return droitGroupe.PeutConfigurerVotes ? await next(context) : Results.Forbid();
 
           if (nomMapGroupe is not "banque")
           {

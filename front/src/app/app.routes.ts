@@ -138,5 +138,11 @@ export const routes: Routes = [
         path: "historique-campagne",
         loadComponent: () => import("./pages/historique-campagne/historique-campagne").then(x => x.HistoriqueCampagnePage),
         title: "Historique de campagne"
+    },
+    {
+        path: "votes",
+        loadComponent: () => import("./pages/votes/votes").then(x => x.VotesPage),
+        title: "Votes & Récompenses",
+        canActivate: [connecterGuard]
     }
 ];

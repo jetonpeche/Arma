@@ -18,6 +18,7 @@ export type DroitGroupe =
     peutReinitialiserBoutique: boolean,
     peutVoirLogs: boolean,
     peutVoirComptes: boolean,
+    peutConfigurerVotes: boolean,
     listeDroit: Droit[]
 }
 

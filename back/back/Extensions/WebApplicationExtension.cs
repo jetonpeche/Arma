@@ -33,6 +33,7 @@ public static class WebApplicationExtension
           mapGroupe.MapGroup("orbat").AjouterRouteOrbat();
           mapGroupe.MapGroup("preset").AjouterRoutePreset();
           mapGroupe.MapGroup("log").AjouterRouteLog();
+          mapGroupe.MapGroup("vote").AjouterRouteVote();
           mapGroupe.MapGroup("formation").AjouterRouteFormation();
           mapGroupe.MapGroup("historique-campagne").AjouterRouteHistoriqueCampagne();
           mapGroupe.MapGroup("aeronef").AjouterRouteAeronef();

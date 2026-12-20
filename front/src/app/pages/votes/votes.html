@@ -1,0 +1,198 @@
+<div class="page-header">
+    <div class="header-titles">
+        <h1>Votes &amp; Récompenses</h1>
+        <div class="unsc-subtitle">// SOUTIEN DE LA COMPAGNIE 21 — STATISTIQUES &amp; PALIERS</div>
+    </div>
+
+    <div class="period-switcher">
+        <button [class.active]="periode() === 'semaine'" (click)="ChangerPeriode('semaine')">Semaine</button>
+        <button [class.active]="periode() === 'mois'" (click)="ChangerPeriode('mois')">Mois</button>
+        <button [class.active]="periode() === 'annee'" (click)="ChangerPeriode('annee')">Année</button>
+    </div>
+</div>
+
+<!-- ONGLETS : MES VOTES / COMMUNAUTÉ -->
+<mat-tab-group class="votes-tabs" animationDuration="180ms">
+
+    <!-- ONGLET 1 : MES VOTES -->
+    <mat-tab label="Mes votes">
+        @if (mesVotes(); as mv)
+        {
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <mat-icon>how_to_vote</mat-icon>
+                    <div>
+                        <div class="kpi-value">{{ mv.totalVotesPeriode }}</div>
+                        <div class="kpi-label">
+                            @if (periode() === 'semaine') { CETTE SEMAINE (7J) }
+                            @else if (periode() === 'mois') { CE MOIS (30J) }
+                            @else { CETTE ANNÉE (12M) }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="kpi-card is-accent">
+                    <mat-icon>workspace_premium</mat-icon>
+                    <div>
+                        <div class="kpi-value">{{ mv.totalVotesGlobal }}</div>
+                        <div class="kpi-label">TOTAL CUMULÉ</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card is-progress">
+                    <mat-icon>toll</mat-icon>
+                    <div class="kpi-progress-wrap">
+                        <div class="kpi-value">{{ mv.nbVoteActuel }} / {{ mv.nbVotesRequis }}</div>
+                        <div class="kpi-label">
+                            PROCHAIN GAIN : +{{ mv.nbPointsBoutiqueGagnes }} CR
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" [style.width.%]="progressionPct()"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-panel">
+                <div class="panel-header">
+                    <mat-icon>bar_chart</mat-icon>
+                    <span>MON HISTORIQUE DE VOTES</span>
+                </div>
+
+                <div class="bar-chart">
+                    @for (pt of mv.points; track pt.label; let i = $index)
+                    {
+                        <div class="bar-col" [matTooltip]="pt.label + ' : ' + pt.valeur + ' vote(s)'">
+                            <div class="bar-track">
+                                @if (pt.valeur > 0)
+                                {
+                                    <span class="bar-value">{{ pt.valeur }}</span>
+                                }
+                                <div class="bar-fill" [style.height.%]="HauteurBarre(pt.valeur, maxPerso())"></div>
+                            </div>
+                            <span class="bar-label">{{ AfficherLabel(i, mv.points.length) ? pt.label : '' }}</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </mat-tab>
+
+    <!-- ONGLET 2 : VOTES DE TOUT LE MONDE -->
+    <mat-tab label="Votes de la communauté">
+        @if (votesGlobaux(); as vg)
+        {
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <mat-icon>groups</mat-icon>
+                    <div>
+                        <div class="kpi-value">{{ vg.totalVotesPeriode }}</div>
+                        <div class="kpi-label">
+                            @if (periode() === 'semaine') { VOTES (7J) }
+                            @else if (periode() === 'mois') { VOTES (30J) }
+                            @else { VOTES (12M) }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="kpi-card is-accent">
+                    <mat-icon>public</mat-icon>
+                    <div>
+                        <div class="kpi-value">{{ vg.totalVotesGlobal }}</div>
+                        <div class="kpi-label">TOTAL COMMUNAUTÉ</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card is-progress">
+                    <mat-icon>emoji_events</mat-icon>
+                    <div>
+                        <div class="kpi-value">{{ vg.classement.length > 0 ? vg.classement[0].nom : '—' }}</div>
+                        <div class="kpi-label">
+                            @if (vg.classement.length > 0) { 1ER ({{ vg.classement[0].nbVotes }} VOTES) }
+                            @else { AUCUN VOTE SUR LA PÉRIODE }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="global-layout">
+                <div class="chart-panel">
+                    <div class="panel-header">
+                        <mat-icon>stacked_bar_chart</mat-icon>
+                        <span>VOTES GLOBAUX DE LA COMMUNAUTÉ</span>
+                    </div>
+
+                    <div class="bar-chart">
+                        @for (pt of vg.points; track pt.label; let i = $index)
+                        {
+                            <div class="bar-col" [matTooltip]="pt.label + ' : ' + pt.valeur + ' vote(s)'">
+                                <div class="bar-track">
+                                    @if (pt.valeur > 0)
+                                    {
+                                        <span class="bar-value">{{ pt.valeur }}</span>
+                                    }
+                                    <div class="bar-fill is-global" [style.height.%]="HauteurBarre(pt.valeur, maxGlobal())"></div>
+                                </div>
+                                <span class="bar-label">{{ AfficherLabel(i, vg.points.length) ? pt.label : '' }}</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="leaderboard-panel">
+                    <div class="panel-header">
+                        <mat-icon>leaderboard</mat-icon>
+                        <span>CLASSEMENT</span>
+                    </div>
+
+                    @if (vg.classement.length > 0)
+                    {
+                        <div class="leaderboard-list">
+                            @for (item of vg.classement; track item.idCompte; let idx = $index)
+                            {
+                                <div class="leader-row" [class.top-1]="idx === 0" [class.top-2]="idx === 1" [class.top-3]="idx === 2">
+                                    <span class="leader-rank">#{{ idx + 1 }}</span>
+                                    <span class="leader-name">{{ item.nom }}</span>
+                                    <span class="leader-count">{{ item.nbVotes }} vote(s)</span>
+                                </div>
+                            }
+                        </div>
+                    }
+                    @else
+                    {
+                        <div class="empty-msg">Aucun vote enregistré sur cette période.</div>
+                    }
+                </div>
+            </div>
+        }
+    </mat-tab>
+
+</mat-tab-group>
+
+<!-- CONFIGURATION DES PALIERS (selon le droit PeutConfigurerVotes) -->
+@if (peutConfigurerVotes())
+{
+    <div class="config-panel">
+        <div class="panel-header">
+            <mat-icon>tune</mat-icon>
+            <span>PARAMÉTRAGE DES RÉCOMPENSES DE VOTE</span>
+        </div>
+
+        <form [formGroup]="formConfig" class="config-form" (ngSubmit)="SauvegarderConfig()">
+            <mat-form-field>
+                <mat-label>Votes requis par palier</mat-label>
+                <input matInput type="number" min="1" formControlName="nbVotesRequis">
+            </mat-form-field>
+
+            <mat-form-field>
+                <mat-label>Crédits boutique gagnés</mat-label>
+                <input matInput type="number" min="0" formControlName="nbPointsBoutiqueGagnes">
+            </mat-form-field>
+
+            <jp-button-loader label="Enregistrer"
+                              icon="save"
+                              [loading]="sauvegardeConfig()"
+                              (clicked)="SauvegarderConfig()" />
+        </form>
+    </div>
+}
