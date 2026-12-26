@@ -88,11 +88,31 @@ public static class PersonnageRoute
           return builder;
     }
 
+     static Dictionary<int, int> CalculerOpsGlobalParCompte(
+          IEnumerable<Personnage> personnages,
+          IEnumerable<(int? IdCompte, int NbOperation)> morts
+     )
+     {
+          var dict = new Dictionary<int, int>();
+          foreach (var p in personnages)
+          {
+               int idCompte = p.IdCompte is > 0 ? p.IdCompte.Value : p.Id;
+               dict[idCompte] = dict.GetValueOrDefault(idCompte) + p.NbOperation;
+          }
+          foreach (var (idCompte, nbOp) in morts)
+          {
+               if (idCompte is > 0)
+                    dict[idCompte.Value] = dict.GetValueOrDefault(idCompte.Value) + nbOp;
+          }
+          return dict;
+     }
+
      static PersonnageReponse VersPersonnageReponse(
           Personnage x,
           string baseUrl,
           Dictionary<int, string> nomParCompte,
-          Dictionary<int, int> pointsParCompte
+          Dictionary<int, int> pointsParCompte,
+          Dictionary<int, int> opsGlobalParCompte
      ) => new()
      {
           Id = x.Id,
@@ -107,6 +127,8 @@ public static class PersonnageRoute
           Matricule = x.Matricule,
           ListeFormation = x.ListeFormation,
           NbOperation = x.NbOperation,
+          NbOperationGlobal = opsGlobalParCompte.GetValueOrDefault(x.IdCompte is > 0 ? x.IdCompte.Value : x.Id, x.NbOperation),
+          NbOperationGrade = x.NbOperationGrade > 0 ? x.NbOperationGrade : x.NbOperation,
           Nom = x.Nom,
           NbOperationGradeBloquer = x.NbOperationGradeBloquer,
           NbPointBoutique = x.IdCompte.HasValue && pointsParCompte.TryGetValue(x.IdCompte.Value, out var ptsCompte) ? ptsCompte : x.NbPointBoutique,
@@ -162,9 +184,14 @@ public static class PersonnageRoute
                x => !string.IsNullOrWhiteSpace(x.NomDiscord) ? x.NomDiscord : x.Nom
           );
           var pointsParCompte = tousPersonnages.ToDictionary(x => x.Id, x => x.NbPointBoutique);
+          var mortsPartiels = db.GetCollection<PersonnageMort>().Query()
+               .Select(x => new { x.IdCompte, x.NbOperation })
+               .ToEnumerable()
+               .Select(x => (x.IdCompte, x.NbOperation));
+          var opsGlobalParCompte = CalculerOpsGlobalParCompte(tousPersonnages, mortsPartiels);
 
           var liste = tousPersonnages
-               .Select(x => VersPersonnageReponse(x, baseUrl, nomParCompte, pointsParCompte))
+               .Select(x => VersPersonnageReponse(x, baseUrl, nomParCompte, pointsParCompte, opsGlobalParCompte))
                .ToArray();
 
         return Results.Extensions.Ok(liste, PersonnageReponseContext.Default);
@@ -255,6 +282,10 @@ public static class PersonnageRoute
                x => !string.IsNullOrWhiteSpace(x.NomDiscord) ? x.NomDiscord : x.Nom
           );
           var pointsParCompte = tousPersonnages.ToDictionary(x => x.Id, x => x.NbPointBoutique);
+          var opsGlobalParCompte = CalculerOpsGlobalParCompte(
+               tousPersonnages,
+               tousMorts.Select(m => (m.IdCompte, m.NbOperation))
+          );
 
           var comptesPrincipaux = tousPersonnages
                .Where(x => !x.IdCompte.HasValue && (!x.EstPnj || !string.IsNullOrWhiteSpace(x.Login)))
@@ -317,7 +348,7 @@ public static class PersonnageRoute
                     DiscordLie = !string.IsNullOrWhiteSpace(compte.DiscordId),
                     NomDroitGroupe = compte.DroitGroupe?.Nom,
                     NbPointBoutique = compte.NbPointBoutique,
-                    PersonnagesVivants = persosDuCompte.Select(x => VersPersonnageReponse(x, baseUrl, nomParCompte, pointsParCompte)).ToArray(),
+                    PersonnagesVivants = persosDuCompte.Select(x => VersPersonnageReponse(x, baseUrl, nomParCompte, pointsParCompte, opsGlobalParCompte)).ToArray(),
                     PersonnagesMorts = mortsDuCompte,
                     ObjetsAchetes = objetsAchetes
                };
@@ -431,6 +462,7 @@ public static class PersonnageRoute
     }
 
     static async Task<IResult> ModifierAsync(
+          HttpContext _httpContext,
           [FromServices] IMemoryCache _cache,
           [FromRoute(Name = "idPersonnage")] int _idPersonnage,
           [FromBody] PersonnageModifierRequete _requete
@@ -438,6 +470,9 @@ public static class PersonnageRoute
     {
           if (_requete.NbPointBoutique < 0)
                return Results.BadRequest("Le nombre de point boutique ne peut pas être négatif");
+
+          if (_requete.NbOperationGradeBloquer < 0)
+               return Results.BadRequest("Le nombre d'opérations de blocage ne peut pas être négatif");
 
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
@@ -452,7 +487,13 @@ public static class PersonnageRoute
           personnageBdd.EtatService = _requete.EtatService?.XSS();
           personnageBdd.GroupeSanguin = _requete.GroupeSanguin.XSS();
           personnageBdd.ListeFormation = [.. _requete.ListeFormation.Select(x => x.XSS())];
-          personnageBdd.NbOperation = _requete.NbOperation;
+          int ancienNbOp = personnageBdd.NbOperation;
+          int baseOpGrade = personnageBdd.NbOperationGrade > 0 ? personnageBdd.NbOperationGrade : ancienNbOp;
+          personnageBdd.NbOperation = Math.Max(0, _requete.NbOperation);
+          personnageBdd.NbOperationGrade = Math.Max(0, baseOpGrade + (personnageBdd.NbOperation - ancienNbOp));
+
+          int ancienBlocage = personnageBdd.NbOperationGradeBloquer;
+          personnageBdd.NbOperationGradeBloquer = _requete.NbOperationGradeBloquer;
           personnageBdd.EstFormateur = _requete.EstFormateur;
           personnageBdd.EstFormateurSpecialite = _requete.EstFormateurSpecialite;
           personnageBdd.FormationFaite = _requete.FormationFaite;
@@ -497,6 +538,18 @@ public static class PersonnageRoute
                personnageBdd.DateDerniereParticipation = DateTime.UtcNow;
 
           var ok = col.Update(personnageBdd);
+
+          if (ok && ancienBlocage != personnageBdd.NbOperationGradeBloquer)
+          {
+               back.Services.LogAuditService.Enregistrer(
+                    db,
+                    _httpContext,
+                    "Discipline",
+                    "Modification blocage de grade",
+                    $"Personnage « {personnageBdd.Nom} » (#{_idPersonnage}) : {ancienBlocage} -> {personnageBdd.NbOperationGradeBloquer} opération(s) bloquée(s).",
+                    "Important"
+               );
+          }
 
           return ok ? Results.NoContent() : Results.NotFound();
     }
@@ -553,8 +606,14 @@ public static class PersonnageRoute
         personnage.PlaneteOrigine = new() { Id = _requete.IdPlaneteOrigine };
 
         var ordre = personnage.Grade?.Ordre ?? 1;
-        var gradePrecedent = db.GetCollection<Grade>().Query()
-          .Where(x => x.Ordre <= ordre)
+        int? corps = personnage.Grade?.Conserne;
+        var gradeQuery = db.GetCollection<Grade>().Query()
+          .Where(x => x.Ordre <= ordre);
+
+        if (corps.HasValue)
+          gradeQuery = gradeQuery.Where(x => x.Conserne == corps.Value);
+
+        var gradePrecedent = gradeQuery
           .OrderByDescending(x => x.Ordre)
           .Limit(2)
           .ToList();
@@ -627,7 +686,7 @@ public static class PersonnageRoute
           var listeBsonIdPersonnage = _listeIdPersonnage.Select(x => new BsonValue(x)).ToArray();
 
           var listeGrade = db.GetCollection<Grade>().Query()
-               .Where(x => x.NbOperationRequis > 0)
+               .Where(x => x.NbOperationRequis > 0 && !x.EstHonorifique && !x.CandidatureRequise)
                .OrderBy(x => x.Ordre)
                .ToList();
 
@@ -643,18 +702,29 @@ public static class PersonnageRoute
 
           foreach (var element in listePersonnage)
           {
+               // Rétrocompatibilité LiteDB : initialise NbOperationGrade pour les anciens personnages
+               if (element.NbOperationGrade == 0 && element.NbOperation > 0)
+                    element.NbOperationGrade = element.NbOperation;
+
                element.DateDerniereParticipation = DateTime.UtcNow;
                element.NbOperation++;
 
                if (element.NbOperationGradeBloquer > 0)
                {
                     element.NbOperationGradeBloquer--;
-               
+
+                    // Tant que le grade est bloqué, NbOperationGrade reste gelé :
+                    // pas d'accumulation ni de "fast grade" au déblocage !
                     if (element.NbOperationGradeBloquer is 0 && element.IdGradeAvantMort.HasValue)
+                    {
                          element.Grade = new() { Id = element.IdGradeAvantMort.Value };
+                         element.IdGradeAvantMort = null;
+                    }
 
                     continue;
                }
+
+               element.NbOperationGrade++;
 
                int idCompte = element.IdCompte is > 0 ? element.IdCompte.Value : element.Id;
 
@@ -666,7 +736,11 @@ public static class PersonnageRoute
                     if (element.Grade.EstHonorifique || element.Grade.CandidatureRequise)
                          continue;
                     
-                    var prochainGrade = listeGrade.FirstOrDefault(x => x.NbOperationRequis == element.NbOperation && x.Conserne == element.Grade.Conserne);
+                    var prochainGrade = listeGrade.FirstOrDefault(x =>
+                         x.NbOperationRequis == element.NbOperationGrade
+                         && x.Conserne == element.Grade.Conserne
+                         && x.Ordre > element.Grade.Ordre
+                    );
 
                     if(prochainGrade is not null)
                          element.Grade = prochainGrade;

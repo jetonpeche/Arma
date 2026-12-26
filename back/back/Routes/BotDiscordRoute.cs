@@ -4,6 +4,7 @@ using back.Models;
 using back.ModelsExport;
 using LiteDB;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -81,6 +82,17 @@ public static class BotDiscordRoute
 
           if (sigAttendue.Length != sigRecue.Length || !CryptographicOperations.FixedTimeEquals(sigAttendue, sigRecue))
                return Results.Unauthorized();
+
+          // Anti-rejeu : refuse une signature déjà consommée dans la fenêtre temporelle
+          var cache = _httpContext.RequestServices.GetService<IMemoryCache>();
+          if (cache is not null)
+          {
+               string cacheKey = $"bot-hmac:{Convert.ToHexString(sigAttendue)}";
+               if (cache.TryGetValue(cacheKey, out _))
+                    return Results.Unauthorized();
+
+               cache.Set(cacheKey, true, TimeSpan.FromSeconds(65));
+          }
 
           return null;
      }

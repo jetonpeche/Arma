@@ -5,6 +5,14 @@
     </div>
 
     <div class="header-actions">
+        @if (droit.peutEcrire || droitGroupe()?.peutReinitialiserBoutique)
+        {
+            <button matButton="outlined" [color]="boutiqueBloquee() ? 'primary' : 'warn'" (click)="BasculerBlocageBoutique()">
+                <mat-icon>{{ boutiqueBloquee() ? 'lock_open' : 'lock' }}</mat-icon>
+                {{ boutiqueBloquee() ? 'Déverrouiller la boutique' : 'Verrouiller la boutique' }}
+            </button>
+        }
+
         @if (droit.peutEcrire) 
         {
             <button matButton="filled" (click)="OuvrirModalAjouterModifierBoutique()">
@@ -54,7 +62,11 @@
         <ng-container matColumnDef="titre">
             <th mat-header-cell *matHeaderCellDef mat-sort-header> Nom </th>
             <td mat-cell *matCellDef="let element"> 
-                <span class="unsc-badge badge-primary">{{ element.titre }}</span> 
+                <span class="unsc-badge badge-primary">{{ element.titre }}</span>
+                @if (element.estBloquer)
+                {
+                    <span class="unsc-badge" style="margin-left: 6px; background: color-mix(in srgb, var(--mat-sys-error) 18%, transparent); color: var(--mat-sys-error);">BLOQUÉ</span>
+                }
             </td>
         </ng-container>
 
@@ -68,6 +80,13 @@
         <ng-container matColumnDef="action">
             <th mat-header-cell *matHeaderCellDef> Commandes </th>
             <td mat-cell *matCellDef="let element">
+
+                @if (droit.peutEcrire || droitGroupe()?.peutReinitialiserBoutique)
+                {
+                    <jp-button-loader matMiniFab
+                                      [icon]="element.estBloquer ? 'lock_open' : 'lock'"
+                                      (clicked)="BasculerBlocageItem(element)" />&nbsp;
+                }
 
                 @if (droit.peutEcrire) 
                 {

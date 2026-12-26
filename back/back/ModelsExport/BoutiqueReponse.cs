@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 
 namespace back.ModelsExport;
 
@@ -11,6 +11,7 @@ public sealed class BoutiqueReponse
      public required string UrlImageObjet { get; set; }
      public string? Description { get; set; }
      public bool EstPosseder { get; set; }
+     public bool EstBloquer { get; set; }
 }
 
 [JsonSerializable(typeof(BoutiqueReponse[]))]

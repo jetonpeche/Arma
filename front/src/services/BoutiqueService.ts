@@ -59,4 +59,19 @@ export class BoutiqueService
     {
         return this.http.delete<void>(`${this.BASE_API}/supprimer-objet-personnage/${_idPersonnage}/${_idBoutique}`).pipe(takeUntilDestroyed(this.destroyRef));
     }
+
+    RecupererConfig(): Observable<boolean>
+    {
+        return this.http.get<boolean>(`${this.BASE_API}/config`).pipe(takeUntilDestroyed(this.destroyRef));
+    }
+
+    BasculerBlocageBoutique(): Observable<boolean>
+    {
+        return this.http.patch<boolean>(`${this.BASE_API}/basculer-blocage`, {}).pipe(takeUntilDestroyed(this.destroyRef));
+    }
+
+    BasculerBlocageItem(_idBoutique: number): Observable<boolean>
+    {
+        return this.http.patch<boolean>(`${this.BASE_API}/basculer-blocage-item/${_idBoutique}`, {}).pipe(takeUntilDestroyed(this.destroyRef));
+    }
 }

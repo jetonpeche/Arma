@@ -160,7 +160,11 @@
                                                         <div class="mini-perso-meta">
                                                             <span>MAT: {{ perso.matricule }}</span>
                                                             <span>SPÉ: {{ perso.specialite?.nom || 'N/A' }}</span>
-                                                            <span>OPS: {{ perso.nbOperation }}</span>
+                                                            <span>OPS: {{ perso.nbOperation }} (Global: {{ perso.nbOperationGlobal }})</span>
+                                                            @if (perso.nbOperationGradeBloquer > 0)
+                                                            {
+                                                                <span class="mini-badge pending">BLOQUÉ ({{ perso.nbOperationGradeBloquer }})</span>
+                                                            }
                                                         </div>
                                                     </div>
                                                 </div>
@@ -419,8 +423,16 @@
                             <span class="data-value text-danger">{{ element.groupeSanguin }}</span>
                         </div>
                         <div class="data-item">
-                            <span class="data-label">OPÉRATIONS</span>
-                            <span class="data-value">{{ element.nbOperation }}</span>
+                            <span class="data-label">OPÉRATIONS (PERSO / GLOBAL)</span>
+                            <span class="data-value">
+                                {{ element.nbOperation }} / {{ element.nbOperationGlobal }}
+                                @if (element.nbOperationGradeBloquer > 0)
+                                {
+                                    <span class="grade-lock-tag" [matTooltip]="'Progression de grade bloquée pendant encore ' + element.nbOperationGradeBloquer + ' opération(s)'">
+                                        · BLOQUÉ ({{ element.nbOperationGradeBloquer }})
+                                    </span>
+                                }
+                            </span>
                         </div>
                         <div class="data-item full-width">
                             <span class="data-label">FORMATIONS</span>

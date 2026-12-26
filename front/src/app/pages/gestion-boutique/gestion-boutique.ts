@@ -33,6 +33,7 @@ export class GestionBoutiquePage implements OnInit, AfterViewInit
     protected displayedColumns: string[] = ["image", "titre", "nb", "action"];
     protected dataSource = signal<MatTableDataSource<BoutiqueAdmin>>(new MatTableDataSource());
     protected btnClick = signal<boolean>(false);
+    protected boutiqueBloquee = signal<boolean>(false);
     protected droit: Droit;
     protected droitFichier: Droit;
 
@@ -48,9 +49,38 @@ export class GestionBoutiquePage implements OnInit, AfterViewInit
     ngOnInit(): void 
     {
         this.Lister();
+        this.boutiqueServ.RecupererConfig().subscribe({
+            next: (bloquee) => this.boutiqueBloquee.set(bloquee)
+        });
 
         this.droit = this.authServ.RecupererDroit(EUrl.Boutique);
         this.droitFichier = this.authServ.RecupererDroit(EUrl.UploadFichier);
+    }
+
+    protected BasculerBlocageBoutique(): void
+    {
+        this.boutiqueServ.BasculerBlocageBoutique().subscribe({
+            next: (bloquee) =>
+            {
+                this.boutiqueBloquee.set(bloquee);
+                this.snackBarServ.Ok(bloquee ? "La boutique est maintenant verrouillée" : "La boutique est maintenant déverrouillée");
+            }
+        });
+    }
+
+    protected BasculerBlocageItem(_boutique: BoutiqueAdmin): void
+    {
+        this.boutiqueServ.BasculerBlocageItem(_boutique.id).subscribe({
+            next: (estBloquer) =>
+            {
+                this.dataSource.update(x =>
+                {
+                    x.data = x.data.map(y => y.id === _boutique.id ? { ...y, estBloquer } : y);
+                    return x;
+                });
+                this.snackBarServ.Ok(estBloquer ? `« ${_boutique.titre} » est bloqué à l'achat` : `« ${_boutique.titre} » est de nouveau achetable`);
+            }
+        });
     }
 
     ngAfterViewInit(): void 

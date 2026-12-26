@@ -386,8 +386,12 @@ public static class HistoriqueCampagneRoute
           if (historiqueCampagne.Campagne?.EstVerrouiller == true)
                return Results.BadRequest("La campagne est verrouillée");
 
+          var nomPropre = _nomFichier?.Trim() ?? "";
+          if (string.IsNullOrWhiteSpace(nomPropre) || nomPropre.Contains("..") || Path.GetFileName(nomPropre) != nomPropre)
+               return Results.BadRequest("Nom de fichier invalide");
+
           var nomFichier = historiqueCampagne.ListeNomFichier
-               .FirstOrDefault(x => x.Equals(_nomFichier.Trim(), StringComparison.OrdinalIgnoreCase));
+               .FirstOrDefault(x => x.Equals(nomPropre, StringComparison.OrdinalIgnoreCase));
 
           if (string.IsNullOrWhiteSpace(nomFichier))
                return Results.NotFound("Le fichier n'existe pas");

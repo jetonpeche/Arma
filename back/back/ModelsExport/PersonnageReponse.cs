@@ -12,6 +12,8 @@ public sealed class PersonnageReponse
      public string? EtatService { get; set; }
      public string? UrlPhotoIdentite { get; set; }
      public required int NbOperation { get; set; }
+     public required int NbOperationGlobal { get; set; }
+     public required int NbOperationGrade { get; set; }
      public required string[] ListeFormation { get; set; }
     public required int NbPointBoutique { get; set; }
     public required int NbOperationGradeBloquer { get; set; }

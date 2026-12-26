@@ -107,6 +107,7 @@ export class AjouterModifierPersonnage implements OnInit
       idSpecialite: new FormControl<number | null>(this.matDialogData?.specialite?.id),
       formationFaite: new FormControl<boolean>(this.matDialogData?.formationFaite ?? false),
       nbOperation: new FormControl<number>(this.matDialogData?.nbOperation ?? 0, [Validators.min(0)]),
+      nbOperationGradeBloquer: new FormControl<number>(this.matDialogData?.nbOperationGradeBloquer ?? 0, [Validators.min(0)]),
       listeFormation: new FormControl<string[]>(this.matDialogData?.listeFormation ?? []),
       estFormateur: new FormControl<boolean>(this.matDialogData?.estFormateur ?? false),
       estFormateurSpecialite: new FormControl<boolean>(this.matDialogData?.estFormateurSpecialite ?? false),
@@ -117,6 +118,7 @@ export class AjouterModifierPersonnage implements OnInit
         if(this.modeMort)
         {
             this.form.removeControl("nbOperation");
+            this.form.removeControl("nbOperationGradeBloquer");
             this.form.removeControl("listeFormation");
             this.form.removeControl("nomDiscord");
             this.form.removeControl("idGrade");

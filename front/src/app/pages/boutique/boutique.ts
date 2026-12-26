@@ -38,6 +38,7 @@ export class BoutiquePage implements OnInit
     protected listeBoutique = signal<Boutique[]>([]);
     protected mesPersonnages = signal<Personnage[]>([]);
     protected idPersonnageSelectionne = signal<number>(0);
+    protected boutiqueBloquee = signal<boolean>(false);
     protected droit: Droit;
 
     protected transactionEnCours = signal<boolean>(false);
@@ -67,6 +68,9 @@ export class BoutiquePage implements OnInit
             const idConnecte = this.authServ.RecupererIdPersonnage();
             this.idPersonnageSelectionne.set(idConnecte);
             this.ListerMesPersonnages(idConnecte);
+            this.boutiqueServ.RecupererConfig().subscribe({
+                next: (bloquee) => this.boutiqueBloquee.set(bloquee)
+            });
         }
 
         this.Lister();  

@@ -17,6 +17,9 @@ public class DroitMiddleware : IEndpointFilter
 
         // recupere le groupe de l'endpoint
         var routeSplit = context.HttpContext.Request.Path.Value!.Split('/');
+          if (routeSplit.Length < 3)
+               return Results.NotFound();
+
           string nomMapGroupe = routeSplit[2];
           string verbeHttp = context.HttpContext.Request.Method;
 
@@ -109,6 +112,9 @@ public class DroitMiddleware : IEndpointFilter
                if (nomMapGroupe == "historique-campagne" && routeSplit.Length > 3 && routeSplit[3] == "verrouiller-campagne")
                     return (droitGroupe.PeutVerrouillerCampagne || (droit?.PeutEcrire ?? false)) ? await next(context) : Results.Forbid();
 
+               if (nomMapGroupe == "boutique" && routeSplit.Length > 3 && routeSplit[3] is "basculer-blocage" or "basculer-blocage-item")
+                    return (droitGroupe.PeutReinitialiserBoutique || (droit?.PeutEcrire ?? false)) ? await next(context) : Results.Forbid();
+
                if (nomMapGroupe == "planete-origine" && droitGroupe.PeutEditerCarte)
                     return await next(context);
 
@@ -138,7 +144,7 @@ public class DroitMiddleware : IEndpointFilter
 
                if (nomMapGroupe is "banque")
                {
-                    if (routeSplit[3] == "modifier" && !droitGroupe.PeutModifierBanque)
+                    if (routeSplit.Length > 3 && routeSplit[3] == "modifier" && !droitGroupe.PeutModifierBanque)
                          return Results.Forbid();
 
                     return await next(context);

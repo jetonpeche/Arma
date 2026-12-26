@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 
 namespace back.ModelsExport;
 
@@ -8,6 +8,7 @@ public sealed class BoutiqueAdminReponse
      public required string Titre { get; set; }
      public string? Description { get; set; }
      public required string UrlImageObjet { get; set; }
+     public bool EstBloquer { get; set; }
      public required BoutiqueAdminPrixReponse[] ListePrix { get; set; }
 }
 

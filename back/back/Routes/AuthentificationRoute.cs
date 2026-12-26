@@ -115,6 +115,12 @@ public static class AuthentificationRoute
           [FromBody] InscriptionRequete _requete
      )
      {
+          if (string.IsNullOrWhiteSpace(_requete.Login) || _requete.Login.Length > 30)
+               return Results.BadRequest("Le login est obligatoire (30 caractères max).");
+
+          if (string.IsNullOrWhiteSpace(_requete.Mdp) || _requete.Mdp.Length < 8)
+               return Results.BadRequest("Le mot de passe doit contenir au moins 8 caractères.");
+
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
           var personnageCol = db.GetCollection<Personnage>();

@@ -83,32 +83,40 @@ public static class BanqueRoute
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
           int idPersonnage = _httpContext.RecupererIdPersonnage();
+          var persoCol = db.GetCollection<Personnage>();
+          var perso = persoCol.FindById(idPersonnage);
+          if (perso is null)
+               return Results.NotFound("Le personnage n'existe pas");
 
-          var nbPointBoutique = db.GetCollection<Personnage>().Query()
-               .Where(x => x.Id == idPersonnage)
-               .Select(x => x.NbPointBoutique)
-               .FirstOrDefault();
+          int idCompte = perso.IdCompte is > 0 ? perso.IdCompte.Value : perso.Id;
+          var comptePrincipal = perso.Id == idCompte ? perso : (persoCol.FindById(idCompte) ?? perso);
 
-          if (_nbPoint > nbPointBoutique)
-               return Results.BadRequest("Font insufisant");
+          if (_nbPoint > comptePrincipal.NbPointBoutique)
+               return Results.BadRequest("Fonds insuffisants");
 
           var banque = db.GetCollection<Banque>().Query().First();
+          int montantBanque;
+          try
+          {
+               montantBanque = checked(_nbPoint * 50);
+               banque.Argent = checked(banque.Argent + montantBanque);
+          }
+          catch (OverflowException)
+          {
+               return Results.BadRequest("Montant trop élevé");
+          }
 
-          banque.Argent += _nbPoint * 50;
-          nbPointBoutique -= _nbPoint;
+          comptePrincipal.NbPointBoutique -= _nbPoint;
 
           db.GetCollection<Banque>().Update(banque);
+          persoCol.Update(comptePrincipal);
           back.Services.LogAuditService.Enregistrer(
                db,
                _httpContext,
                "Banque",
                "Don à la compagnie",
-               $"+{_nbPoint * 50} CR ({_nbPoint} points boutique donnés).",
+               $"+{montantBanque} CR ({_nbPoint} points boutique donnés).",
                "Info"
-          );
-          db.GetCollection<Personnage>().UpdateMany(
-               x => new Personnage { NbPointBoutique = nbPointBoutique }, 
-               x => x.Id == idPersonnage
           );
 
           return Results.NoContent();

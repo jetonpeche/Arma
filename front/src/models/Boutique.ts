@@ -6,7 +6,8 @@ export type Boutique =
     prix: number,
     description: string | null,
     urlImageObjet: string,
-    estPosseder: boolean
+    estPosseder: boolean,
+    estBloquer: boolean
 }
 
 export type BoutiqueAdmin = 
@@ -15,6 +16,7 @@ export type BoutiqueAdmin =
     titre: string,
     description: string | null,
     urlImageObjet: string,
+    estBloquer: boolean,
     listePrix: [{
         id: number,
         nom :string,

@@ -1,4 +1,4 @@
-﻿using System.Xml;
+using System.Xml;
 
 namespace back.Extensions;
 
@@ -38,7 +38,10 @@ public static class IFormFileExtension
         if (_fichier.Length is 0)
             return EReponseVerifFichier.FichierVide;
 
-        string extension = Path.GetExtension(_fichier.FileName).ToLower();
+        if (_poidsMax > 0 && _fichier.Length > _poidsMax)
+            return EReponseVerifFichier.FormatPasAccepter;
+
+        string extension = Path.GetExtension(_fichier.FileName).ToLowerInvariant();
 
         if (_listeExtension.Length > 0 && !_listeExtension.Any(x => x == extension))
             return EReponseVerifFichier.FormatPasAccepter;

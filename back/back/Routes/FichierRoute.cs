@@ -45,7 +45,7 @@ public static class FichierRoute
                     return Results.Forbid();
           }
 
-          var resultat = _requete.Fichier.Verifier(1_000_000, []);
+          var resultat = _requete.Fichier.Verifier(1_000_000, [".png", ".jpg", ".jpeg", ".webp"]);
 
           if (resultat is not EReponseVerifFichier.Ok)
           {
@@ -70,6 +70,9 @@ public static class FichierRoute
                           (x) => x.NomFichierPhotoIdentite,
                           (x, s) => x.NomFichierPhotoIdentite = s
                     );
+
+                    if (nouveauNomFichierPerso is null)
+                         return Results.NotFound("Le personnage n'existe pas");
 
                     return Results.Ok(ConstruireUrlFichier(_httpContext, Constant.CHEMIN_IMG_PERSONNAGE + nouveauNomFichierPerso));
                 
@@ -143,13 +146,19 @@ public static class FichierRoute
                          _requete.idRessource,
                          _requete.Fichier,
                          Constant.CHEMIN_IMG_CAMPAGNE,
-                         (x) => x.ListeNomFichier.Find(x => x == _requete.AncienNomFichierHistoriqueCampagne),
+                         (x) => !string.IsNullOrWhiteSpace(_requete.AncienNomFichierHistoriqueCampagne)
+                              ? x.ListeNomFichier.Find(f => f == Path.GetFileName(_requete.AncienNomFichierHistoriqueCampagne))
+                              : null,
                          (x, s) =>
                          {
                               if(!string.IsNullOrWhiteSpace(_requete.AncienNomFichierHistoriqueCampagne))
                               {
-                                   var index = x.ListeNomFichier.FindIndex(x => x == _requete.AncienNomFichierHistoriqueCampagne);
-                                   x.ListeNomFichier[index] = s!;
+                                   string nomPropre = Path.GetFileName(_requete.AncienNomFichierHistoriqueCampagne);
+                                   var index = x.ListeNomFichier.FindIndex(f => f == nomPropre);
+                                   if (index >= 0)
+                                        x.ListeNomFichier[index] = s!;
+                                   else
+                                        x.ListeNomFichier.Add(s!);
                               }
                               else
                                    x.ListeNomFichier.Add(s!);
@@ -228,15 +237,15 @@ public static class FichierRoute
 
           if (string.IsNullOrWhiteSpace(nomFichier))
           {
-               nouveauNomFichier = $"{Guid.NewGuid()}{Path.GetExtension(_fichier.FileName)}";
+               string ext = Path.GetExtension(_fichier.FileName).ToLowerInvariant();
+               nouveauNomFichier = $"{Guid.NewGuid()}{ext}";
                _setter(ressource, nouveauNomFichier);
 
                col.Update(ressource);
           }
           else
           {
-
-               nouveauNomFichier = nomFichier;
+               nouveauNomFichier = Path.GetFileName(nomFichier);
           }
 
           var baseUrl = Path.Join(Environment.CurrentDirectory, _cheminBase);

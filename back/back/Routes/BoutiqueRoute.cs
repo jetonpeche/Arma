@@ -21,6 +21,19 @@ public static class BoutiqueRoute
                .ProducesNotFound()
                .Produces<BoutiqueAdminReponse[]>();
 
+          builder.MapGet("config", (Delegate)RecupererConfigAsync)
+               .WithDescription("Savoir si la boutique est verrouillée")
+               .Produces<bool>();
+
+          builder.MapPatch("basculer-blocage", (Delegate)BasculerBlocageBoutiqueAsync)
+               .WithDescription("Verrouiller ou déverrouiller les achats dans toute la boutique")
+               .Produces<bool>();
+
+          builder.MapPatch("basculer-blocage-item/{idBoutique:int}", (Delegate)BasculerBlocageItemAsync)
+               .WithDescription("Verrouiller ou déverrouiller un objet à l'achat")
+               .ProducesNotFound()
+               .Produces<bool>();
+
           builder.MapPost("ajouter", AjouterAsync)
                .WithDescription("Ajouter un nouvel objet a l'achat dans la boutique")
                .ProducesBadRequest()
@@ -158,6 +171,7 @@ public static class BoutiqueRoute
                     Id = x.Id,
                     Description = x.Description,
                     EstPosseder = false,
+                    EstBloquer = x.EstBloquer,
                     UrlImageObjet = x.NomFichier != null ? _httpContext.Request.Scheme + "://" + _httpContext.Request.Host.Value + _httpContext.Request.PathBase.Value + Constant.CHEMIN_IMG_BOUTIQUE + x.NomFichier : ""
                };
 
@@ -212,6 +226,7 @@ public static class BoutiqueRoute
                      Id = x.Id,
                      Titre = x.Titre,
                      Description = x.Description,
+                     EstBloquer = x.EstBloquer,
                      UrlImageObjet = x.NomFichier != null ? _httpContext.Request.Scheme + "://" + _httpContext.Request.Host.Value + _httpContext.Request.PathBase.Value + Constant.CHEMIN_IMG_BOUTIQUE + x.NomFichier : "",
                      ListePrix = x.ListePrix.Select(y => new BoutiqueAdminPrixReponse
                      {
@@ -288,6 +303,16 @@ public static class BoutiqueRoute
           var idPersonnage = _httpContext.RecupererIdPersonnage();
 
           using var db = new LiteDatabase(Constant.BDD_NOM);
+
+          if (ObtenirConfigBoutique(db).EstBloquee)
+               return Results.BadRequest("La boutique est actuellement verrouillée.");
+
+          var itemBoutique = db.GetCollection<Boutique>().FindById(_requete.IdBoutique);
+          if (itemBoutique is null)
+               return Results.NotFound("L'objet n'existe pas");
+
+          if (itemBoutique.EstBloquer)
+               return Results.BadRequest("Cet objet est actuellement bloqué à l'achat.");
 
           var personnage = db.GetCollection<Personnage>().FindById(idPersonnage);
           if (personnage is null)
@@ -563,5 +588,71 @@ public static class BoutiqueRoute
           }
 
           return Results.NoContent();
+     }
+
+     static ConfigBoutique ObtenirConfigBoutique(LiteDatabase db)
+     {
+          var col = db.GetCollection<ConfigBoutique>();
+          var config = col.FindById(1);
+          if (config is not null)
+               return config;
+
+          config = new ConfigBoutique { Id = 1, EstBloquee = false };
+          col.Insert(config);
+          return config;
+     }
+
+     static async Task<IResult> RecupererConfigAsync()
+     {
+          using var db = new LiteDatabase(Constant.BDD_NOM);
+          return Results.Ok(ObtenirConfigBoutique(db).EstBloquee);
+     }
+
+     static async Task<IResult> BasculerBlocageBoutiqueAsync(HttpContext _httpContext)
+     {
+          using var db = new LiteDatabase(Constant.BDD_NOM);
+          var config = ObtenirConfigBoutique(db);
+          config.EstBloquee = !config.EstBloquee;
+          db.GetCollection<ConfigBoutique>().Update(config);
+
+          back.Services.LogAuditService.Enregistrer(
+               db,
+               _httpContext,
+               "Boutique",
+               config.EstBloquee ? "Verrouillage boutique" : "Déverrouillage boutique",
+               config.EstBloquee ? "Les achats dans la boutique ont été suspendus." : "Les achats dans la boutique ont été réactivés.",
+               "Important"
+          );
+
+          return Results.Ok(config.EstBloquee);
+     }
+
+     static async Task<IResult> BasculerBlocageItemAsync(
+          HttpContext _httpContext,
+          [FromRoute(Name = "idBoutique")] int _idBoutique
+     )
+     {
+          if (_idBoutique <= 0)
+               return Results.NotFound("L'objet n'existe pas");
+
+          using var db = new LiteDatabase(Constant.BDD_NOM);
+          var col = db.GetCollection<Boutique>();
+          var item = col.FindById(_idBoutique);
+          if (item is null)
+               return Results.NotFound("L'objet n'existe pas");
+
+          item.EstBloquer = !item.EstBloquer;
+          col.Update(item);
+
+          back.Services.LogAuditService.Enregistrer(
+               db,
+               _httpContext,
+               "Boutique",
+               item.EstBloquer ? "Blocage objet boutique" : "Déblocage objet boutique",
+               $"Objet « {item.Titre} » (#{_idBoutique}) {(item.EstBloquer ? "bloqué" : "débloqué")} à l'achat.",
+               "Important"
+          );
+
+          return Results.Ok(item.EstBloquer);
      }
 }

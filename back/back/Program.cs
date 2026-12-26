@@ -87,6 +87,16 @@ app.UseForwardedHeaders(new()
 app.UseCors();
 app.UseRateLimiter();
 
+// Headers de sécurité HTTP
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.TryAdd("X-Content-Type-Options", "nosniff");
+    context.Response.Headers.TryAdd("X-Frame-Options", "DENY");
+    context.Response.Headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
+    context.Response.Headers.TryAdd("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    await next();
+});
+
 // permet d'avoir acces au fichier du dossier Photos par url
 app.UseStaticFiles(new StaticFileOptions
 {
@@ -107,10 +117,13 @@ app.UseStaticFiles(new StaticFileOptions
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.UseSwagger();
-
-// cacher la liste des models import / export dans swagger
-app.UseSwaggerUI(x => x.DefaultModelsExpandDepth(-1));
+// Swagger uniquement en développement (ne pas exposer la cartographie de l'API en prod)
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    // cacher la liste des models import / export dans swagger
+    app.UseSwaggerUI(x => x.DefaultModelsExpandDepth(-1));
+}
 
 app.AjouterRouteAPI();
 

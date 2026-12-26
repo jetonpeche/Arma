@@ -1,3 +1,40 @@
+/* --- BANNIÈRE BOUTIQUE VERROUILLÉE --- */
+.shop-locked-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px 18px;
+    margin-bottom: 20px;
+    border: 1px solid color-mix(in srgb, var(--mat-sys-error) 60%, transparent);
+    border-left: 5px solid var(--mat-sys-error);
+    background-color: color-mix(in srgb, var(--mat-sys-error) 12%, transparent);
+    color: var(--mat-sys-error);
+    font-family: 'Courier New', Courier, monospace;
+    font-weight: 900;
+    letter-spacing: 1px;
+    border-radius: 2px;
+}
+
+.requisition-card.locked {
+    opacity: 0.72;
+    border-color: color-mix(in srgb, var(--mat-sys-error) 45%, transparent);
+}
+
+.price-tag.locked-tag {
+    background-color: var(--mat-sys-error) !important;
+    color: #fff !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    mat-icon { font-size: 16px; width: 16px; height: 16px; }
+}
+
+.btn-locked {
+    width: 100%;
+    color: var(--mat-sys-error) !important;
+}
+
 /* --- BRIEFING DU QUARTIER-MAÎTRE --- */
 .quartermaster-brief {
     display: flex;
