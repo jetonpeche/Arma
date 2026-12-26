@@ -1,4 +1,4 @@
-﻿﻿﻿using LiteDB;
+﻿﻿﻿﻿using LiteDB;
 
 namespace back.Models;
 
@@ -55,6 +55,7 @@ public sealed class Personnage
      public bool FormationFaite { get; set; }
      public bool Valider { get; set; }
      public bool EstPnj { get; set; }
+     public bool EstMort { get; set; }
 
      public DateTime? DateDerniereParticipation { get; set; }
      public DateTime DateCreation { get; set; }

@@ -4,12 +4,13 @@ namespace back.ModelsImport;
 
 public sealed class PersonnageMortRequete
 {
-    public required int IdPlaneteOrigine { get; set; }
-    public required int IdSpecialite { get; set; }
-    public required string Nom { get; set; }
-    public required string Matricule { get; set; }
-    public required string GroupeSanguin { get; set; }
-    public required string DateNaissance { get; set; }
+    public bool SansRemplacement { get; set; }
+    public int? IdPlaneteOrigine { get; set; }
+    public int? IdSpecialite { get; set; }
+    public string? Nom { get; set; }
+    public string? Matricule { get; set; }
+    public string? GroupeSanguin { get; set; }
+    public string? DateNaissance { get; set; }
     public required string DateMort { get; set; }
     public string? EtatService { get; set; }
     public bool EstFormateur { get; set; }

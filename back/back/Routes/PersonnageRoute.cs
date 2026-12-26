@@ -191,6 +191,7 @@ public static class PersonnageRoute
           var opsGlobalParCompte = CalculerOpsGlobalParCompte(tousPersonnages, mortsPartiels);
 
           var liste = tousPersonnages
+               .Where(x => !x.EstMort)
                .Select(x => VersPersonnageReponse(x, baseUrl, nomParCompte, pointsParCompte, opsGlobalParCompte))
                .ToArray();
 
@@ -236,7 +237,8 @@ public static class PersonnageRoute
           var listePersonnage = db.GetCollection<Personnage>()
                .Include(x => x.Grade)
                .Include(x => x.Specialite)
-               .FindAll();
+               .FindAll()
+               .Where(x => !x.EstMort);
 
           var listeReserve = listePersonnage.Where(x => !listeOrbatSlot.Any(y => y.Personnage?.Id == x.Id))
                .Select(x => new PersonnageReserveReponse
@@ -295,7 +297,7 @@ public static class PersonnageRoute
           var resultat = comptesPrincipaux.Select(compte =>
           {
                var persosDuCompte = tousPersonnages
-                    .Where(p => p.Id == compte.Id || p.IdCompte == compte.Id)
+                    .Where(p => !p.EstMort && (p.Id == compte.Id || p.IdCompte == compte.Id))
                     .OrderBy(p => p.Id == compte.Id ? 0 : 1)
                     .ThenBy(p => p.Nom)
                     .ToList();
@@ -565,16 +567,23 @@ public static class PersonnageRoute
 
         using var db = new LiteDatabase(Constant.BDD_NOM);
 
-        var personnage = db.GetCollection<Personnage>()
+        var persoCol = db.GetCollection<Personnage>();
+        var personnage = persoCol
           .Include(x => x.Grade)
           .Include(x => x.Specialite)
+          .Include(x => x.ListeBoutiquePrix)
           .FindById(_idPersonnage);
 
         if (personnage is null)
             return Results.NotFound("Le personnage n'existe pas");
 
+        if (personnage.EstMort)
+            return Results.BadRequest("Ce personnage est déjà déclaré mort ou disparu");
+
         if (_requete.IdCampagne <= 0 || !db.GetCollection<Campagne>().Exists(x => x.Id == _requete.IdCampagne))
             return Results.NotFound("La campagne n'existe pas");
+
+          int idCompteProprietaire = personnage.IdCompte is > 0 ? personnage.IdCompte.Value : personnage.Id;
 
           var idPersonnageMort = db.GetCollection<PersonnageMort>().Insert(new PersonnageMort
           {
@@ -587,8 +596,61 @@ public static class PersonnageRoute
               ElogeFunebre = string.IsNullOrWhiteSpace(_requete.ElogeFunebre) ? null : _requete.ElogeFunebre.XSS(),
               Campagne = new Campagne { Id = _requete.IdCampagne },
               Statut = _requete.Statut,
-              IdCompte = personnage.IdCompte ?? personnage.Id
+              IdCompte = idCompteProprietaire
           }).AsInt32;
+
+          if (_requete.SansRemplacement)
+          {
+               // Personnage secondaire : transférer ses éventuels achats boutique vers le compte principal puis supprimer
+               if (personnage.IdCompte.HasValue)
+               {
+                    var comptePrincipal = persoCol.Include(x => x.ListeBoutiquePrix).FindById(personnage.IdCompte.Value);
+                    if (comptePrincipal is not null && personnage.ListeBoutiquePrix.Count > 0)
+                    {
+                         var idsExistants = comptePrincipal.ListeBoutiquePrix.Select(bp => bp.Id).ToHashSet();
+                         foreach (var bp in personnage.ListeBoutiquePrix.Where(bp => !idsExistants.Contains(bp.Id)))
+                              comptePrincipal.ListeBoutiquePrix.Add(bp);
+                         persoCol.Update(comptePrincipal);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(personnage.NomFichierPhotoIdentite))
+                    {
+                         var cheminPhoto = Path.Join(Environment.CurrentDirectory, Constant.CHEMIN_IMG_PERSONNAGE + Path.GetFileName(personnage.NomFichierPhotoIdentite));
+                         if (File.Exists(cheminPhoto))
+                              File.Delete(cheminPhoto);
+                    }
+
+                    persoCol.Delete(_idPersonnage);
+               }
+               else
+               {
+                    // Compte principal : conserver l'accès connexion, Discord, droits, crédits et achats boutique
+                    personnage.EstMort = true;
+                    persoCol.Update(personnage);
+               }
+
+               back.Services.LogAuditService.Enregistrer(
+                    db,
+                    _httpContext,
+                    "Cimetière",
+                    $"Déclaration {(_requete.Statut == Enums.EStatutDisparition.MIA ? "M.I.A" : "K.I.A")} (sans remplacement)",
+                    $"Personnage #{_idPersonnage} ({personnage.Nom}) déclaré mort/disparu sans remplacement.",
+                    "Critique"
+               );
+
+               return Results.NoContent();
+          }
+
+          if (string.IsNullOrWhiteSpace(_requete.Nom)
+              || string.IsNullOrWhiteSpace(_requete.DateNaissance)
+              || string.IsNullOrWhiteSpace(_requete.GroupeSanguin)
+              || !_requete.IdPlaneteOrigine.HasValue
+              || _requete.IdPlaneteOrigine.Value <= 0
+              || !_requete.IdSpecialite.HasValue)
+          {
+               db.GetCollection<PersonnageMort>().Delete(idPersonnageMort);
+               return Results.BadRequest("Informations du personnage de remplacement incomplètes");
+          }
 
         personnage.DateNaissance = _requete.DateNaissance.XSS();
         personnage.Nom = _requete.Nom.XSS();
@@ -598,12 +660,15 @@ public static class PersonnageRoute
         personnage.EtatService = string.IsNullOrWhiteSpace(personnage.EtatService) ? null : personnage.EtatService.XSS();
         personnage.IdGradeAvantMort = personnage.Grade?.Id;
         
-        var planeteOrigine = db.GetCollection<PlaneteOrigine>().FindById(_requete.IdPlaneteOrigine);
+        var planeteOrigine = db.GetCollection<PlaneteOrigine>().FindById(_requete.IdPlaneteOrigine.Value);
 
         if (planeteOrigine is null)
+        {
+          db.GetCollection<PersonnageMort>().Delete(idPersonnageMort);
           return Results.NotFound("La planete n'existe pas");
+        }
 
-        personnage.PlaneteOrigine = new() { Id = _requete.IdPlaneteOrigine };
+        personnage.PlaneteOrigine = new() { Id = _requete.IdPlaneteOrigine.Value };
 
         var ordre = personnage.Grade?.Ordre ?? 1;
         int? corps = personnage.Grade?.Conserne;
@@ -625,7 +690,7 @@ public static class PersonnageRoute
         }
 
           personnage.Grade = new() { Id = gradePrecedent[^1].Id };
-          personnage.NbOperationGradeBloquer = personnage.Specialite?.Id != _requete.IdSpecialite ? 5 : 1;
+          personnage.NbOperationGradeBloquer = personnage.Specialite?.Id != _requete.IdSpecialite.Value ? 5 : 1;
 
           db.GetCollection<Personnage>().Update(personnage);
           back.Services.LogAuditService.Enregistrer(

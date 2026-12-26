@@ -150,7 +150,7 @@ public static class BotDiscordRoute
                .Include(x => x.Grade)
                .Include(x => x.Specialite)
                .Query()
-               .Where(x => x.Id == idCompte || x.IdCompte == idCompte)
+               .Where(x => !x.EstMort && (x.Id == idCompte || x.IdCompte == idCompte))
                .ToList()
                .OrderBy(x => x.Id == idCompte ? 0 : 1)
                .ThenBy(x => x.Nom)

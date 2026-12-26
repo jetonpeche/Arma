@@ -28,6 +28,7 @@ export class AjouterModifierPersonnage implements OnInit
 {
     protected form: FormGroup;
     protected modeMort: boolean = false;
+    protected sansRemplacement = signal<boolean>(true);
     protected labelBtn = signal<string>("Ajouter");
     protected btnClick = signal<boolean>(false);
 
@@ -129,6 +130,8 @@ export class AjouterModifierPersonnage implements OnInit
             this.form.addControl("dateMort", new FormControl(null, [Validators.required]));
             this.form.addControl("idCampagne", new FormControl<number | null>(null, [Validators.required]));
             this.form.addControl("statut", new FormControl<EStatutDisparition>(EStatutDisparition.KIA, [Validators.required]));
+            this.form.addControl("sansRemplacement", new FormControl<boolean>(true));
+            this.AppliquerValidatorsMort(true);
         }
 
         if(this.modeMort)
@@ -136,6 +139,28 @@ export class AjouterModifierPersonnage implements OnInit
 
         else if(this.matDialogData)
             this.labelBtn.set("Modifier");
+  }
+
+  protected BasculerSansRemplacement(_checked: boolean): void
+  {
+    this.sansRemplacement.set(_checked);
+    this.form.controls["sansRemplacement"].setValue(_checked);
+    this.AppliquerValidatorsMort(_checked);
+  }
+
+  private AppliquerValidatorsMort(_sansRemplacement: boolean): void
+  {
+    const champsRequis = ["nom", "matricule", "dateNaissance", "groupeSanguin", "idPlaneteOrigine"];
+    for (const champ of champsRequis)
+    {
+      const ctrl = this.form.controls[champ];
+      if (!ctrl) continue;
+      if (_sansRemplacement)
+        ctrl.clearValidators();
+      else
+        ctrl.setValidators([Validators.required]);
+      ctrl.updateValueAndValidity();
+    }
   }
 
   protected NomFormation(): void
