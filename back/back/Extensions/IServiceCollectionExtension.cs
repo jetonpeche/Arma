@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Security.Cryptography;
 using back.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -39,7 +39,11 @@ namespace back.Extensions
                     option.TokenValidationParameters = new TokenValidationParameters
                     {
                          ValidateIssuer = false,
-                         ValidateAudience = false
+                         ValidateAudience = false,
+                         ValidateIssuerSigningKey = true,
+                         ValidateLifetime = true,
+                         RequireSignedTokens = true,
+                         ClockSkew = TimeSpan.FromMinutes(1)
                     };
 
                     option.Configuration = new OpenIdConnectConfiguration

@@ -13,11 +13,11 @@
 
             @if(!modeMort || !sansRemplacement())
             {
-                <jp-grid-element [colXs]="12" [colMd]="modeMort ? 12 : 6">
+                <jp-grid-element [colXs]="12" [colMd]="(modeMort || modeJoueur) ? 12 : 6">
                     <jp-input-text [label]="modeMort ? 'Nouveau nom RP' : 'Nom RP'" formControlName="nom" />
                 </jp-grid-element>
 
-                @if(!modeMort)
+                @if(!modeMort && !modeJoueur)
                 {
                     <jp-grid-element [colXs]="12" [colMd]="6">
                         <jp-input-text label="Nom discord" formControlName="nomDiscord" />
@@ -36,7 +36,7 @@
                     <jp-input-text [label]="modeMort ? 'Nouveau groupe sanguin' : 'Groupe sanguin'" formControlName="groupeSanguin" />
                 </jp-grid-element>
 
-                @if(!modeMort)
+                @if(!modeMort && !modeJoueur)
                 {
                     <jp-grid-element [colXs]="12" [colMd]="4">
                         <jp-autocomplete requireSelection
@@ -46,25 +46,28 @@
                     </jp-grid-element>
                 }
 
-                <jp-grid-element [colXs]="12" [colMd]="modeMort ? 6 : 4">
+                <jp-grid-element [colXs]="12" [colMd]="(modeMort || modeJoueur) ? 6 : 4">
                     <jp-autocomplete requireSelection
                                      [label]="modeMort ? 'Nouvelle planete d\'origine' : 'planete d\'origine'"
                                      formControlName="idPlaneteOrigine" 
                                      [dataSource]="dataSourcePlanete()" />
                 </jp-grid-element>
 
-                <jp-grid-element [colXs]="12" [colMd]="modeMort ? 6 : 4">
+                <jp-grid-element [colXs]="12" [colMd]="(modeMort || modeJoueur) ? 6 : 4">
                     <jp-autocomplete requireSelection
                                      [label]="modeMort ? 'Nouvelle Spécialité' : 'Spécialité'"
                                      formControlName="idSpecialite" 
                                      [dataSource]="dataSourceSpecialite()" />
                 </jp-grid-element>
 
-                @if(!modeMort)
+                @if(!modeMort && !modeJoueur)
                 {
-                    <jp-grid-element [colXs]="6" [colMd]="4">
-                        <jp-input-number label="Point boutique" formControlName="nbPointBoutique" />
-                    </jp-grid-element>
+                    @if(!form.controls["idCompte"].value)
+                    {
+                        <jp-grid-element [colXs]="6" [colMd]="4">
+                            <jp-input-number label="Point boutique (compte)" formControlName="nbPointBoutique" />
+                        </jp-grid-element>
+                    }
 
                     <jp-grid-element [colXs]="6" [colMd]="4">
                         <jp-input-number label="Nombre d'opération" formControlName="nbOperation" />
@@ -112,23 +115,26 @@
                     </jp-grid-element>
                 }
 
-                <jp-grid-element [colXs]="6" [colMd]="modeMort ? 4 : 3">
-                    <mat-checkbox labelPosition="before" formControlName="estFormateur">formateur ?</mat-checkbox>
-                </jp-grid-element>
-
-                <jp-grid-element [colXs]="6" [colMd]="modeMort ? 4 : 3">
-                    <mat-checkbox labelPosition="before" formControlName="estFormateurSpecialite">formateur spé ?</mat-checkbox>
-                </jp-grid-element>
-
-                <jp-grid-element [colXs]="6" [colMd]="modeMort ? 4 : 3">
-                    <mat-checkbox labelPosition="before" formControlName="formationFaite">formation faite ?</mat-checkbox>
-                </jp-grid-element>
-
-                @if(!modeMort)
+                @if(!modeJoueur)
                 {
-                    <jp-grid-element [colXs]="6" [colMd]="3">
-                        <mat-checkbox labelPosition="before" formControlName="estPnj">PNJ ?</mat-checkbox>
+                    <jp-grid-element [colXs]="6" [colMd]="modeMort ? 4 : 3">
+                        <mat-checkbox labelPosition="before" formControlName="estFormateur">formateur ?</mat-checkbox>
                     </jp-grid-element>
+
+                    <jp-grid-element [colXs]="6" [colMd]="modeMort ? 4 : 3">
+                        <mat-checkbox labelPosition="before" formControlName="estFormateurSpecialite">formateur spé ?</mat-checkbox>
+                    </jp-grid-element>
+
+                    <jp-grid-element [colXs]="6" [colMd]="modeMort ? 4 : 3">
+                        <mat-checkbox labelPosition="before" formControlName="formationFaite">formation faite ?</mat-checkbox>
+                    </jp-grid-element>
+
+                    @if(!modeMort)
+                    {
+                        <jp-grid-element [colXs]="6" [colMd]="3">
+                            <mat-checkbox labelPosition="before" formControlName="estPnj">PNJ ?</mat-checkbox>
+                        </jp-grid-element>
+                    }
                 }
             
                 <jp-grid-element [colDefault]="12">

@@ -356,6 +356,23 @@ export class PersonnagePage implements OnInit
         });
     }
 
+    protected OuvrirModalCreerMonPersonnage(): void
+    {
+        const DIALOG_REF = this.dialog.open(AjouterModifierPersonnage, {
+            width: this.estMobile ? "95%" : "50%",
+            maxWidth: "100vw",
+            data: { modeJoueur: true }
+        });
+
+        DIALOG_REF.afterClosed().subscribe({
+            next: (estTrue: boolean) =>
+            {
+                if (estTrue)
+                    this.Lister();
+            }
+        });
+    }
+
     protected OuvrirModalSupprimer(_personnage: Personnage): void
     {
         const TITRE = `Supprimer ${_personnage.nom}`;

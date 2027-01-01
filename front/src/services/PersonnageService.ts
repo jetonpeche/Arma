@@ -3,7 +3,7 @@ import { DestroyRef, inject } from "@angular/core";
 import { map, Observable } from "rxjs";
 import { environment } from "../environements/environement";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { Personnage, PersonnageModifierRequete, PersonnageRequete } from "@models/Personnage";
+import { MonPersonnageRequete, Personnage, PersonnageModifierRequete, PersonnageRequete } from "@models/Personnage";
 import { PersonnageMort, PersonnageMort2Requete, PersonnageMortRequete } from "@models/PersonnageMort";
 import { PersonnageReserve } from "@models/PersonnageReserve";
 import { CompteAdmin } from "@models/CompteAdmin";
@@ -60,6 +60,14 @@ export class PersonnageService
             _personnage.etatService = null;
 
         return this.http.post<number>(`${this.BASE_API}/ajouter`, _personnage).pipe(takeUntilDestroyed(this.destroyRef));
+    }
+
+    AjouterMonPersonnage(_personnage: MonPersonnageRequete): Observable<number>
+    {
+        if(_personnage.etatService?.trim().length == 0)
+            _personnage.etatService = null;
+
+        return this.http.post<number>(`${this.BASE_API}/ajouter-mon-personnage`, _personnage).pipe(takeUntilDestroyed(this.destroyRef));
     }
 
     Modifier(_idPersonnage: number, _personnage: PersonnageModifierRequete): Observable<void>

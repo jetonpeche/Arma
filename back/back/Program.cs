@@ -38,10 +38,38 @@ builder.Services.AjouterSwagger();
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
-builder.Services.AddCors(x => x.AddDefaultPolicy(y => y.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        if (builder.Environment.IsDevelopment())
+        {
+            policy.WithOrigins("http://localhost:4200", "https://jetonpeche.fr", "https://www.jetonpeche.fr")
+                  .AllowAnyHeader()
+                  .AllowAnyMethod();
+        }
+        else
+        {
+            policy.WithOrigins("https://jetonpeche.fr", "https://www.jetonpeche.fr")
+                  .AllowAnyHeader()
+                  .AllowAnyMethod();
+        }
+    });
+});
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+    {
+        string ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "inconnu";
+        return RateLimitPartition.GetSlidingWindowLimiter($"global:{ip}", _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = 150,
+            Window = TimeSpan.FromMinutes(1),
+            SegmentsPerWindow = 5,
+            QueueLimit = 0
+        });
+    });
     options.OnRejected = async (context, token) =>
     {
         if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
@@ -87,13 +115,42 @@ app.UseForwardedHeaders(new()
 app.UseCors();
 app.UseRateLimiter();
 
-// Headers de sécurité HTTP
+// Headers de sécurité HTTP + protection anti-bots IA & scanners
+string[] userAgentsBloques =
+[
+    "gptbot", "chatgpt-user", "oai-searchbot", "claudebot", "claude-web", "anthropic-ai",
+    "google-extended", "ccbot", "bytespider", "perplexitybot", "amazonbot", "meta-externalagent",
+    "facebookbot", "applebot-extended", "diffbot", "cohere-ai", "scrapy", "dataforseobot",
+    "semrushbot", "ahrefsbot", "mj12bot", "dotbot", "blexbot", "petalbot", "yandexbot", "baiduspider",
+    "sqlmap", "nikto", "nmap", "masscan", "zgrab", "nuclei", "wpscan", "dirbuster", "gobuster", "ffuf"
+];
+
 app.Use(async (context, next) =>
 {
     context.Response.Headers.TryAdd("X-Content-Type-Options", "nosniff");
     context.Response.Headers.TryAdd("X-Frame-Options", "DENY");
     context.Response.Headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
     context.Response.Headers.TryAdd("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    context.Response.Headers.TryAdd("X-Robots-Tag", "noai, noimageai");
+
+    string path = context.Request.Path.Value ?? "";
+    if (!path.StartsWith("/api/bot-discord", StringComparison.OrdinalIgnoreCase))
+    {
+        string ua = context.Request.Headers.UserAgent.ToString();
+        if (!string.IsNullOrEmpty(ua))
+        {
+            foreach (string bot in userAgentsBloques)
+            {
+                if (ua.Contains(bot, StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    await context.Response.WriteAsync("Accès refusé.");
+                    return;
+                }
+            }
+        }
+    }
+
     await next();
 });
 

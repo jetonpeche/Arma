@@ -36,6 +36,12 @@ public static class PersonnageRoute
                .ProducesBadRequest()
                .ProducesCreated<int>();
 
+          builder.MapPost("ajouter-mon-personnage", AjouterMonPersonnageAsync)
+               .WithDescription("Créer un nouveau personnage rattaché à son propre compte (sans crédit ni droit admin)")
+               .ProducesBadRequest()
+               .ProducesNotFound()
+               .ProducesCreated<int>();
+
           builder.MapPost("ajouter-mort", AjouterMortAsync)
                .WithDescription("Ajouter un nouveau personnage mort")
                .ProducesNotFound()
@@ -425,6 +431,89 @@ public static class PersonnageRoute
           var id = personnageCol.Insert(personnage).AsInt32;
 
           _cache.Remove("listePartiellePersonnage");
+
+          return Results.Created("", id);
+    }
+
+    static async Task<IResult> AjouterMonPersonnageAsync(
+          HttpContext _httpContext,
+          [FromBody] MonPersonnageRequete _requete
+    )
+    {
+          if (string.IsNullOrWhiteSpace(_requete.Nom) || _requete.Nom.Length > 100)
+               return Results.BadRequest("Le nom RP est obligatoire (100 caractères max).");
+
+          if (string.IsNullOrWhiteSpace(_requete.Matricule) || _requete.Matricule.Length > 40)
+               return Results.BadRequest("Le matricule est obligatoire (40 caractères max).");
+
+          if (string.IsNullOrWhiteSpace(_requete.GroupeSanguin) || _requete.GroupeSanguin.Length > 5)
+               return Results.BadRequest("Le groupe sanguin est obligatoire (5 caractères max).");
+
+          if (string.IsNullOrWhiteSpace(_requete.DateNaissance))
+               return Results.BadRequest("La date de naissance est obligatoire.");
+
+          using var db = new LiteDatabase(Constant.BDD_NOM);
+          var persoCol = db.GetCollection<Personnage>();
+
+          int idAppelant = _httpContext.RecupererIdPersonnage();
+          var appelant = persoCol.FindById(idAppelant);
+          if (appelant is null)
+               return Results.NotFound("Compte introuvable.");
+
+          int idCompte = appelant.IdCompte is > 0 ? appelant.IdCompte.Value : appelant.Id;
+          var comptePrincipal = appelant.Id == idCompte ? appelant : (persoCol.FindById(idCompte) ?? appelant);
+
+          var planete = db.GetCollection<PlaneteOrigine>().FindById(_requete.IdPlaneteOrigine);
+          if (planete is null)
+               return Results.BadRequest("La planète d'origine n'existe pas.");
+
+          var specialite = db.GetCollection<Specialite>().FindById(_requete.IdSpecialite);
+          if (specialite is null)
+               return Results.BadRequest("La spécialité n'existe pas.");
+
+          int corps = specialite.EstNavy ? 1 : 2;
+          var gradeDepart = db.GetCollection<Grade>().Query()
+               .Where(x => x.Conserne == corps && !x.EstHonorifique && !x.CandidatureRequise)
+               .OrderBy(x => x.Ordre)
+               .FirstOrDefault();
+
+          var nouveau = new Personnage
+          {
+               IdCompte = idCompte,
+               NomDiscord = comptePrincipal.NomDiscord,
+               Nom = _requete.Nom.XSS(),
+               Matricule = _requete.Matricule.XSS(),
+               GroupeSanguin = _requete.GroupeSanguin.XSS(),
+               DateNaissance = _requete.DateNaissance.XSS(),
+               EtatService = string.IsNullOrWhiteSpace(_requete.EtatService) ? null : _requete.EtatService.XSS(),
+               PlaneteOrigine = planete,
+               Specialite = specialite,
+               Grade = gradeDepart,
+               DateCreation = DateTime.Now,
+               NbPointBoutique = 0,
+               NbOperation = 0,
+               NbOperationGrade = 0,
+               NbOperationGradeBloquer = 0,
+               EstFormateur = false,
+               EstFormateurSpecialite = false,
+               FormationFaite = false,
+               EstPnj = false,
+               EstMort = false,
+               Valider = false,
+               DroitGroupe = null
+          };
+
+          int id = persoCol.Insert(nouveau).AsInt32;
+
+          back.Services.LogAuditService.Enregistrer(
+               db,
+               _httpContext,
+               "Personnel",
+               "Création personnage joueur",
+               $"Nouveau personnage « {nouveau.Nom} » (#{id}) créé sur le compte de {comptePrincipal.NomDiscord} (en attente de validation).",
+               "Info",
+               comptePrincipal.Nom
+          );
 
           return Results.Created("", id);
     }

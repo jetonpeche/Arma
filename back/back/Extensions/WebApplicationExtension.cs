@@ -9,7 +9,6 @@ public static class WebApplicationExtension
      {
         var mapGroupe = _app.MapGroup("api").RequireAuthorization().AddEndpointFilter<DroitMiddleware>();
 
-          mapGroupe.MapGroup("test").AjouterTestRoute();
           mapGroupe.MapGroup("authentification").AjouterRouteAuthentification();
           mapGroupe.MapGroup("parametre").AjouterRouteParametre();
           mapGroupe.MapGroup("personnage").AjouterRoutePersonnage();

@@ -347,15 +347,20 @@ public static class BoutiqueRoute
 
           var boutique = listeBoutiquePrix.First(x => x.Id == _requete.IdBoutiquePrix);
 
-          if (boutique.Prix > personnage.NbPointBoutique)
+          var persoCol = db.GetCollection<Personnage>();
+          var comptePrincipal = personnage.Id == idComptePrincipal
+               ? personnage
+               : (persoCol.FindById(idComptePrincipal) ?? personnage);
+
+          if (boutique.Prix > comptePrincipal.NbPointBoutique)
                return Results.BadRequest("Vous n'avez pas assez de point");
 
-          boutique.ListePersonnage.Add(personnage);
+          boutique.ListePersonnage.Add(comptePrincipal);
           db.GetCollection<BoutiquePrix>().Update(boutique);
 
-          personnage.ListeBoutiquePrix.Add(boutique);
-          personnage.NbPointBoutique -= boutique.Prix;
-          db.GetCollection<Personnage>().Update(personnage);
+          comptePrincipal.ListeBoutiquePrix.Add(boutique);
+          comptePrincipal.NbPointBoutique -= boutique.Prix;
+          persoCol.Update(comptePrincipal);
 
           return Results.NoContent();
      }

@@ -28,6 +28,7 @@ export class AjouterModifierPersonnage implements OnInit
 {
     protected form: FormGroup;
     protected modeMort: boolean = false;
+    protected modeJoueur: boolean = false;
     protected sansRemplacement = signal<boolean>(true);
     protected labelBtn = signal<string>("Ajouter");
     protected btnClick = signal<boolean>(false);
@@ -53,14 +54,15 @@ export class AjouterModifierPersonnage implements OnInit
   ngOnInit(): void 
   {
     this.modeMort = (this.matDialogData as any)?.modeMort ?? false;
+    this.modeJoueur = (this.matDialogData as any)?.modeJoueur ?? false;
 
-    if(!this.modeMort)
+    if(!this.modeMort && !this.modeJoueur)
     {
         this.ListerGrade();
         this.ListerFormationLeger();
         this.ListerCompte();
     }
-    else
+    else if (this.modeMort)
     {
         this.ListerCampagne();
     }
@@ -134,7 +136,24 @@ export class AjouterModifierPersonnage implements OnInit
             this.AppliquerValidatorsMort(true);
         }
 
-        if(this.modeMort)
+        if(this.modeJoueur)
+        {
+            this.form.removeControl("nomDiscord");
+            this.form.removeControl("idGrade");
+            this.form.removeControl("nbPointBoutique");
+            this.form.removeControl("nbOperation");
+            this.form.removeControl("nbOperationGradeBloquer");
+            this.form.removeControl("listeFormation");
+            this.form.removeControl("idCompte");
+            this.form.removeControl("estFormateur");
+            this.form.removeControl("estFormateurSpecialite");
+            this.form.removeControl("formationFaite");
+            this.form.removeControl("estPnj");
+            this.form.controls["idSpecialite"].setValidators([Validators.required]);
+            this.form.controls["idSpecialite"].updateValueAndValidity();
+            this.labelBtn.set("Créer mon personnage");
+        }
+        else if(this.modeMort)
             this.labelBtn.set("Déclarer mort");
 
         else if(this.matDialogData)
@@ -193,7 +212,19 @@ export class AjouterModifierPersonnage implements OnInit
 
     this.btnClick.set(true);
 
-    if(!this.matDialogData)
+    if(this.modeJoueur)
+    {
+      this.personnageServ.AjouterMonPersonnage(this.form.value).subscribe({
+        next: () =>
+        {
+          this.btnClick.set(false);
+          this.snackBarServ.Ok("Votre personnage a été créé et est en attente de validation");
+          this.dialogRef.close(true);
+        },
+        error: () => this.btnClick.set(false)
+      });
+    }
+    else if(!this.matDialogData)
     {
       this.personnageServ.Ajouter(this.form.value).subscribe({
         next: () => 

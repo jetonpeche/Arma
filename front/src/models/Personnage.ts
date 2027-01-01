@@ -76,3 +76,14 @@ export type PersonnageModifierRequete =
     idPlaneteOrigine: number,
     idSpecialite: number | null
 }
+
+export type MonPersonnageRequete =
+{
+    nom: string,
+    matricule: string,
+    groupeSanguin: string,
+    dateNaissance: string,
+    etatService: string | null,
+    idPlaneteOrigine: number,
+    idSpecialite: number
+}

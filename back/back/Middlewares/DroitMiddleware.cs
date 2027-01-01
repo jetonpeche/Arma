@@ -23,7 +23,7 @@ public class DroitMiddleware : IEndpointFilter
           string nomMapGroupe = routeSplit[2];
           string verbeHttp = context.HttpContext.Request.Method;
 
-          if (nomMapGroupe is "test" or "bot-discord" or "authentification")
+          if (nomMapGroupe is "bot-discord" or "authentification")
                return await next(context);
 
           if (verbeHttp == HttpMethods.Get)
@@ -68,6 +68,9 @@ public class DroitMiddleware : IEndpointFilter
 
           if (nomMapGroupe is "vote" && verbeHttp == HttpMethods.Put && routeSplit.Length > 3 && routeSplit[3] == "config")
                return droitGroupe.PeutConfigurerVotes ? await next(context) : Results.Forbid();
+
+          if (nomMapGroupe is "personnage" && verbeHttp == HttpMethods.Post && routeSplit.Length > 3 && routeSplit[3] == "ajouter-mon-personnage")
+               return await next(context);
 
           if (nomMapGroupe is not "banque")
           {

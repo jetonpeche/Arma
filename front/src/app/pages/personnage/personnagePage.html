@@ -20,6 +20,13 @@
                 Nouvelle recrue
             </button>
         }
+        @else
+        {
+            <button matButton="filled" (click)="OuvrirModalCreerMonPersonnage()">
+                <mat-icon>person_add</mat-icon>
+                Créer un personnage
+            </button>
+        }
 
         @if (droit.peutEcrire || droitGroupe()?.peutModifierPointBoutique)
         {

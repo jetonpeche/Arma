@@ -669,14 +669,14 @@ public static class VaisseauRoute
                };
 
                foreach (var element in listeIdVaisseauBson)
-                    db.Execute($"UPDATE {nameof(Vaisseau)} SET Stock = Stock + 1 WHERE _id = {element}");
+                    db.Execute($"UPDATE {nameof(Vaisseau)} SET Stock = Stock + 1 WHERE _id = @0", [element.AsInt32]);
 
                listeVaisseau.AddRange(listeIdVaisseauBson.Select(x => new VaisseauPosseder
                {
                     Vaisseau = new Vaisseau { Id = x.AsInt32 },
-                    NomVaisseau = string.IsNullOrWhiteSpace(_requete.NomVaisseau) ? null : _requete.NomVaisseau,
-                    NomCommandant = string.IsNullOrWhiteSpace(_requete.NomCommandant) ? null : _requete.NomCommandant,
-                   Information = string.IsNullOrWhiteSpace(_requete.Information) ? null : _requete.Information
+                    NomVaisseau = string.IsNullOrWhiteSpace(_requete.NomVaisseau) ? null : _requete.NomVaisseau.XSS(),
+                    NomCommandant = string.IsNullOrWhiteSpace(_requete.NomCommandant) ? null : _requete.NomCommandant.XSS(),
+                    Information = string.IsNullOrWhiteSpace(_requete.Information) ? null : _requete.Information.XSS()
                }));
           }
           else
@@ -689,9 +689,9 @@ public static class VaisseauRoute
                listeVaisseau.Add(new VaisseauPosseder
                {
                     Vaisseau = new Vaisseau { Id = _requete.IdVaisseau },
-                    NomVaisseau = string.IsNullOrWhiteSpace(_requete.NomVaisseau) ? null : _requete.NomVaisseau,
-                    NomCommandant = string.IsNullOrWhiteSpace(_requete.NomCommandant) ? null : _requete.NomCommandant,
-                    Information = string.IsNullOrWhiteSpace(_requete.Information) ? null : _requete.Information
+                    NomVaisseau = string.IsNullOrWhiteSpace(_requete.NomVaisseau) ? null : _requete.NomVaisseau.XSS(),
+                    NomCommandant = string.IsNullOrWhiteSpace(_requete.NomCommandant) ? null : _requete.NomCommandant.XSS(),
+                    Information = string.IsNullOrWhiteSpace(_requete.Information) ? null : _requete.Information.XSS()
                });
           }
 
