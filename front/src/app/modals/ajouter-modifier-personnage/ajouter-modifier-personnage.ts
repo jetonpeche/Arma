@@ -14,13 +14,17 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { FormationLeger } from '@models/Formation';
 import { FormationService } from '@services/FormationService';
 import { MatSelectModule } from '@angular/material/select';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { HistoriqueCampagneService } from '@services/HistoriqueCampagneService';
 import { Campagne } from '@models/Campagne';
 import { EStatutDisparition } from '@enums/EStatutDisparition';
 
 @Component({
   selector: 'app-ajouter-modifier-personnage',
-  imports: [MatDialogModule, MatSelectModule, MatFormFieldModule, MatCheckboxModule, ReactiveFormsModule, InputText, GridContainer, GridElement, InputNumber, ButtonLoader, InputAutocomplete, InputTextarea],
+  imports: [MatDialogModule, MatSelectModule, MatFormFieldModule, MatCheckboxModule, MatButtonModule, MatIconModule, MatDividerModule, MatTooltipModule, ReactiveFormsModule, InputText, GridContainer, GridElement, InputNumber, ButtonLoader, InputAutocomplete, InputTextarea],
   templateUrl: './ajouter-modifier-personnage.html',
   styleUrl: './ajouter-modifier-personnage.scss',
 })
@@ -29,6 +33,7 @@ export class AjouterModifierPersonnage implements OnInit
     protected form: FormGroup;
     protected modeMort: boolean = false;
     protected modeJoueur: boolean = false;
+    protected estModification: boolean = false;
     protected sansRemplacement = signal<boolean>(true);
     protected labelBtn = signal<string>("Ajouter");
     protected btnClick = signal<boolean>(false);
@@ -55,6 +60,7 @@ export class AjouterModifierPersonnage implements OnInit
   {
     this.modeMort = (this.matDialogData as any)?.modeMort ?? false;
     this.modeJoueur = (this.matDialogData as any)?.modeJoueur ?? false;
+    this.estModification = !!this.matDialogData && !this.modeMort && !this.modeJoueur;
 
     if(!this.modeMort && !this.modeJoueur)
     {
@@ -88,7 +94,7 @@ export class AjouterModifierPersonnage implements OnInit
             [Validators.required, Validators.maxLength(5)]
         ),
         dateNaissance: new FormControl<string>(
-            this.matDialogData?.dateNaissance ?? "20 avril 2520", 
+            this.matDialogData?.dateNaissance ?? "20 avril 2504", 
             [Validators.required]
         ),
         etatService: new FormControl<string | null>(
@@ -156,8 +162,56 @@ export class AjouterModifierPersonnage implements OnInit
         else if(this.modeMort)
             this.labelBtn.set("Déclarer mort");
 
-        else if(this.matDialogData)
+        else if(this.estModification)
             this.labelBtn.set("Modifier");
+
+        if (!this.modeMort && !this.modeJoueur)
+        {
+            this.AppliquerModePnj(this.form.controls["estPnj"].value);
+            this.form.controls["estPnj"].valueChanges.subscribe((estPnj: boolean) => this.AppliquerModePnj(estPnj));
+            this.form.controls["idCompte"].valueChanges.subscribe((idCompte: number | null) =>
+            {
+                if (idCompte)
+                {
+                    const compte = this.listeCompte().find(c => c.id === idCompte);
+                    if (compte?.nomDiscord)
+                        this.form.controls["nomDiscord"].setValue(compte.nomDiscord);
+                }
+            });
+        }
+  }
+
+  protected GenererMatricule(): void
+  {
+    const bloc1 = Math.floor(Math.random() * 100000).toString().padStart(5, '0');
+    const bloc2 = Math.floor(Math.random() * 100000).toString().padStart(5, '0');
+    const nomSplit = ((this.form.controls["nom"]?.value as string) ?? "").trim().split(' ');
+    const p1 = nomSplit[0]?.trim().charAt(0).toUpperCase() || 'X';
+    const p2 = nomSplit.length > 1 ? (nomSplit[1]?.trim().charAt(0).toUpperCase() || 'X') : 'X';
+    this.form.controls["matricule"].setValue(`${bloc1}-${bloc2}-${p2}${p1}`);
+  }
+
+  private AppliquerModePnj(_estPnj: boolean): void
+  {
+    const ctrlDiscord = this.form.controls["nomDiscord"];
+    if (!ctrlDiscord) return;
+
+    if (_estPnj)
+    {
+      this.form.controls["idCompte"].setValue(null, { emitEvent: false });
+      this.form.controls["nbPointBoutique"].setValue(0, { emitEvent: false });
+      this.form.controls["nbOperationGradeBloquer"].setValue(0, { emitEvent: false });
+      ctrlDiscord.clearValidators();
+      if (!ctrlDiscord.value)
+        ctrlDiscord.setValue("PNJ", { emitEvent: false });
+    }
+    else
+    {
+      ctrlDiscord.setValidators([Validators.required, Validators.maxLength(100)]);
+      if (ctrlDiscord.value === "PNJ")
+        ctrlDiscord.setValue("", { emitEvent: false });
+    }
+    ctrlDiscord.updateValueAndValidity();
   }
 
   protected BasculerSansRemplacement(_checked: boolean): void

@@ -13,18 +13,16 @@
             </button>
         }
 
+        <button matButton="outlined" (click)="OuvrirModalCreerMonPersonnage()">
+            <mat-icon>person_add_alt</mat-icon>
+            Créer mon personnage
+        </button>
+
         @if (droit.peutEcrire)
         {
             <button matButton="filled" (click)="OuvrirModalAjouterPersonne()">
                 <mat-icon>person_add</mat-icon>
                 Nouvelle recrue
-            </button>
-        }
-        @else
-        {
-            <button matButton="filled" (click)="OuvrirModalCreerMonPersonnage()">
-                <mat-icon>person_add</mat-icon>
-                Créer un personnage
             </button>
         }
 

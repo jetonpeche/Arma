@@ -1,0 +1,62 @@
+.perso-form {
+    padding-top: 6px;
+}
+
+.form-section-title {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 1.4px;
+    color: var(--mat-sys-primary);
+    text-transform: uppercase;
+    margin-top: 4px;
+
+    &.is-danger {
+        color: var(--mat-sys-error);
+    }
+}
+
+.checkbox-align {
+    display: flex;
+    align-items: center;
+}
+
+.matricule-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+
+    .matricule-input {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .btn-gen-matricule {
+        margin-top: 6px;
+        color: var(--mat-sys-primary);
+        border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 40%, transparent);
+        border-radius: 4px;
+        flex-shrink: 0;
+    }
+}
+
+.flags-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    padding: 8px 12px;
+    border: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 40%, transparent);
+    border-left: 3px solid var(--mat-sys-primary);
+    background-color: color-mix(in srgb, var(--mat-sys-surface-container) 45%, transparent);
+    border-radius: 2px;
+}
+
+mat-form-field {
+    width: 100%;
+}
+
+:host-context(html.light-mode) {
+    .flags-row {
+        background-color: #f4f7f6;
+    }
+}
