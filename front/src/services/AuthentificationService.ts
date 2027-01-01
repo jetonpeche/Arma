@@ -113,4 +113,18 @@ export class AuthentificationService
             return 0;
         }
     }
+
+    SupprimerCompte(_confirmation: string): Observable<void>
+    {
+        return this.http.delete<void>(`${this.BASE_API}/supprimer-compte`, {
+            body: { confirmation: _confirmation }
+        }).pipe(takeUntilDestroyed(this.destroyRef));
+    }
+
+    SupprimerCompteParId(_idCompte: number, _confirmation: string): Observable<void>
+    {
+        return this.http.delete<void>(`${this.BASE_API}/supprimer-compte/${_idCompte}`, {
+            body: { confirmation: _confirmation }
+        }).pipe(takeUntilDestroyed(this.destroyRef));
+    }
 }

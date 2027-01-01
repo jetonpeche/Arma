@@ -122,6 +122,15 @@
                             <mat-icon>inventory_2</mat-icon>
                             {{ compte.objetsAchetes.length }}
                         </span>
+                        @if (peutSupprimerCompte() && compte.id !== idPersonnageConnecte)
+                        {
+                            <button mat-icon-button
+                                    class="text-danger"
+                                    matTooltip="Supprimer définitivement ce compte"
+                                    (click)="$event.stopPropagation(); OuvrirModalSupprimerCompte(compte)">
+                                <mat-icon>delete_forever</mat-icon>
+                            </button>
+                        }
                     </div>
                 </div>
 

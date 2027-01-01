@@ -1,0 +1,87 @@
+<div class="danger-modal-header">
+    <mat-icon>warning</mat-icon>
+    <h2 mat-dialog-title>
+        @if (estAutreCompte)
+        {
+            Suppression définitive du compte {{ nomDiscordCible || nomAttendu }}
+        }
+        @else
+        {
+            Suppression définitive du compte
+        }
+    </h2>
+</div>
+
+<mat-dialog-content class="danger-content">
+    <div class="danger-banner">
+        <mat-icon>gpp_bad</mat-icon>
+        <div>
+            <strong>Action irréversible.</strong>
+            @if (estAutreCompte)
+            {
+                Cette opération effacera immédiatement et définitivement le compte de <strong>{{ nomAttendu }}</strong> ainsi que toutes les données associées.
+            }
+            @else
+            {
+                Cette opération effacera immédiatement et définitivement votre compte ainsi que toutes les données associées.
+            }
+        </div>
+    </div>
+
+    <div class="danger-list-title">>> DONNÉES QUI SERONT DÉFINITIVEMENT SUPPRIMÉES :</div>
+    <ul class="danger-list">
+        @if (estAutreCompte)
+        {
+            <li>Le compte, les identifiants de connexion, le lien Discord et les préférences.</li>
+            <li>Tous les personnages vivants et K.I.A / M.I.A liés au compte (photos d'identité, états de service, médailles).</li>
+            <li>Les crédits boutique, objets acquis et l'historique de votes.</li>
+            <li>Les affectations ORBAT et les propositions d'achat en cours.</li>
+        }
+        @else
+        {
+            <li>Votre compte, vos identifiants de connexion, votre lien Discord et vos préférences.</li>
+            <li>Tous vos personnages vivants et K.I.A / M.I.A (photos d'identité, états de service, médailles).</li>
+            <li>Vos crédits boutique, objets acquis et votre historique de votes.</li>
+            <li>Vos affectations ORBAT et vos propositions d'achat en cours.</li>
+        }
+    </ul>
+
+    <div class="confirm-box">
+        <p class="confirm-instruction">
+            Pour confirmer, saisissez exactement <code class="confirm-target">{{ nomAttendu }}</code> ci-dessous :
+        </p>
+
+        <mat-form-field appearance="outline" class="confirm-field">
+            <mat-label>Confirmer en saisissant {{ nomAttendu }}</mat-label>
+            <input matInput
+                   type="text"
+                   autocomplete="off"
+                   [ngModel]="saisie()"
+                   (ngModelChange)="saisie.set($event)"
+                   (keydown.enter)="ConfirmerSuppression()">
+        </mat-form-field>
+    </div>
+</mat-dialog-content>
+
+<mat-dialog-actions class="danger-actions">
+    <button matButton="text" mat-dialog-close [disabled]="suppressionEnCours()">Annuler</button>
+    <button mat-flat-button
+            color="warn"
+            class="btn-delete-confirm"
+            [disabled]="!confirmationValide() || suppressionEnCours()"
+            (click)="ConfirmerSuppression()">
+        <mat-icon>delete_forever</mat-icon>
+        @if (suppressionEnCours())
+        {
+            Suppression en cours...
+        }
+        @else if (estAutreCompte)
+        {
+            Je comprends les conséquences, supprimer ce compte
+        }
+        @else
+        {
+            Je comprends les conséquences, supprimer mon compte
+        }
+    </button>
+</mat-dialog-actions>

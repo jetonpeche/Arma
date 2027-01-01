@@ -29,6 +29,7 @@ import { CompteAdmin } from '@models/CompteAdmin';
 import { Boutique } from '@models/Boutique';
 import { BoutiqueService } from '@services/BoutiqueService';
 import { AjouterModifierMort } from '../cimetiere/ajouter-modifier-mort/ajouter-modifier-mort';
+import { ModalSupprimerCompte, ModalSupprimerCompteData } from '@modals/modal-supprimer-compte/modal-supprimer-compte';
 
 @Component({
   selector: 'app-personnage',
@@ -145,7 +146,8 @@ export class PersonnagePage implements OnInit
     private dialogServ = inject(DialogConfirmationService);
     private authServ = inject(AuthentificationService);
     protected droitGroupe = this.authServ.droitGroupe;
-    protected peutVoirVueComptes = computed(() => this.droitGroupe()?.peutVoirComptes ?? false);
+    protected peutVoirVueComptes = computed(() => (this.droitGroupe()?.peutVoirComptes || this.droitGroupe()?.peutSupprimerCompte) ?? false);
+    protected peutSupprimerCompte = computed(() => this.droitGroupe()?.peutSupprimerCompte ?? false);
     protected idPersonnageConnecte = this.authServ.RecupererIdPersonnage();
     private readonly estMobile = window.innerWidth <= 800;
 
@@ -241,6 +243,31 @@ export class PersonnagePage implements OnInit
                         this.ListerComptes();
                     }
                 });
+            }
+        });
+    }
+
+    protected OuvrirModalSupprimerCompte(_compte: CompteAdmin): void
+    {
+        const data: ModalSupprimerCompteData = {
+            idCompte: _compte.id,
+            nomCompte: _compte.nomPrincipal,
+            nomDiscord: _compte.nomDiscord
+        };
+
+        const dialogRef = this.dialog.open(ModalSupprimerCompte, {
+            width: this.estMobile ? '95%' : '560px',
+            maxWidth: '95vw',
+            disableClose: true,
+            data
+        });
+
+        dialogRef.afterClosed().subscribe((supprime: boolean) =>
+        {
+            if (supprime)
+            {
+                this.ListerComptes();
+                this.Lister();
             }
         });
     }

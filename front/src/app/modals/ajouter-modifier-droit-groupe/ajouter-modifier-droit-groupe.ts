@@ -85,6 +85,7 @@ export class AjouterModifierDroitGroupe implements OnInit
             peutVoirLogs: new FormControl(this.matDialogData?.peutVoirLogs ?? false),
             peutVoirComptes: new FormControl(this.matDialogData?.peutVoirComptes ?? false),
             peutConfigurerVotes: new FormControl(this.matDialogData?.peutConfigurerVotes ?? false),
+            peutSupprimerCompte: new FormControl(this.matDialogData?.peutSupprimerCompte ?? false),
             listeDroit: new FormArray([])
         });
 

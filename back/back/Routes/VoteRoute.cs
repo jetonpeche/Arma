@@ -12,19 +12,19 @@ public static class VoteRoute
 {
     public static RouteGroupBuilder AjouterRouteVote(this RouteGroupBuilder builder)
     {
-        builder.MapGet("mes-votes", (Delegate)MesVotesAsync)
+        builder.MapGet("mes-votes", MesVotesAsync)
             .WithDescription("Récupérer ses votes et statistiques par période")
             .Produces<MesVotesReponse>();
 
-        builder.MapGet("global", (Delegate)VotesGlobauxAsync)
+        builder.MapGet("global", VotesGlobauxAsync)
             .WithDescription("Récupérer les votes de toute la communauté par période")
             .Produces<VotesGlobauxReponse>();
 
-        builder.MapGet("config", (Delegate)RecupererConfigAsync)
+        builder.MapGet("config", RecupererConfigAsync)
             .WithDescription("Récupérer la configuration des paliers de vote")
             .Produces<ConfigVoteReponse>();
 
-        builder.MapPut("config", (Delegate)ModifierConfigAsync)
+        builder.MapPut("config", ModifierConfigAsync)
             .WithDescription("Modifier la configuration des paliers de vote")
             .ProducesBadRequest()
             .ProducesNoContent();
@@ -120,7 +120,7 @@ public static class VoteRoute
         }
     }
 
-    static async Task<IResult> MesVotesAsync(
+    static IResult MesVotesAsync(
         HttpContext _httpContext,
         [FromQuery(Name = "periode")] string? periode = "mois"
     )
@@ -158,7 +158,7 @@ public static class VoteRoute
         return Results.Extensions.Ok(reponse, VoteReponseContext.Default);
     }
 
-    static async Task<IResult> VotesGlobauxAsync(
+    static IResult VotesGlobauxAsync(
         [FromQuery(Name = "periode")] string? periode = "mois"
     )
     {
@@ -208,7 +208,7 @@ public static class VoteRoute
         return Results.Extensions.Ok(reponse, VoteReponseContext.Default);
     }
 
-    static async Task<IResult> RecupererConfigAsync()
+    static IResult RecupererConfigAsync()
     {
         using var db = new LiteDatabase(Constant.BDD_NOM);
         var config = ObtenirConfig(db);
@@ -222,7 +222,7 @@ public static class VoteRoute
         return Results.Extensions.Ok(reponse, VoteReponseContext.Default);
     }
 
-    static async Task<IResult> ModifierConfigAsync(
+    static IResult ModifierConfigAsync(
         HttpContext _httpContext,
         [FromBody] ConfigVoteRequete _requete
     )

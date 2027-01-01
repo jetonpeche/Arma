@@ -97,7 +97,7 @@ public static class BotDiscordRoute
           return null;
      }
 
-     static async Task<IResult> VerifierAccesAsync(
+     static IResult VerifierAccesAsync(
           HttpContext _httpContext,
           [FromServices] IConfiguration _config,
           [FromRoute] string discordId
@@ -122,7 +122,7 @@ public static class BotDiscordRoute
           return aAcces ? Results.NoContent() : Results.NotFound();
      }
 
-     static async Task<IResult> ListerPersonnagesCompteAsync(
+     static IResult ListerPersonnagesCompteAsync(
           HttpContext _httpContext,
           [FromServices] IConfiguration _config,
           [FromRoute] string discordId
@@ -193,7 +193,7 @@ public static class BotDiscordRoute
           return Results.Extensions.Ok(reponse, BotDiscordReponseContext.Default);
      }
 
-     static async Task<IResult> ListerCampagnesAsync(
+     static IResult ListerCampagnesAsync(
           HttpContext _httpContext,
           [FromServices] IConfiguration _config
      )
@@ -235,7 +235,7 @@ public static class BotDiscordRoute
           return Results.Extensions.Ok(campagnes, BotDiscordReponseContext.Default);
      }
 
-     static async Task<IResult> VoterParDiscordIdAsync(
+     static IResult VoterParDiscordIdAsync(
           HttpContext _httpContext,
           [FromServices] IConfiguration _config,
           [FromRoute] string discordId

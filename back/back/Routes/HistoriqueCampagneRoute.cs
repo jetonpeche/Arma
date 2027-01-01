@@ -144,7 +144,9 @@ public static class HistoriqueCampagneRoute
 
           string baseUrl = _httpContext.Request.Scheme + "://" + _httpContext.Request.Host.Value + _httpContext.Request.PathBase.Value + Constant.CHEMIN_IMG_CAMPAGNE;
 
-          int total = db.GetCollection<HistoriqueCampagne>().Query().Count();
+          int total = db.GetCollection<HistoriqueCampagne>().Query()
+               .Where(x => x.Campagne.Id == _idCampagne)
+               .Count();
 
         var liste = db.GetCollection<HistoriqueCampagne>().Query()
                .Where(x => x.Campagne.Id == _idCampagne)
@@ -157,7 +159,7 @@ public static class HistoriqueCampagneRoute
                     Date = x.Date,
                     Titre = x.Titre,
                     Texte = x.Texte,
-                    CodeOperation = x.CodeOperation,
+                    CodeOperation = x.CodeOperation ?? "",
                     Planete = x.Planete != null ? new()
                     {
                          Id = x.Planete.Id,

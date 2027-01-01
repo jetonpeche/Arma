@@ -1,4 +1,4 @@
-﻿using back.Extensions;
+using back.Extensions;
 using back.Models;
 using back.ModelsExport;
 using back.ModelsImport;
@@ -32,7 +32,7 @@ public static class OrbatRoute
           return builder;
      }
 
-     static async Task<IResult> ListerAsync(HttpContext _httpContext)
+     static IResult ListerAsync(HttpContext _httpContext)
      {
           using var db = new LiteDatabase(Constant.BDD_NOM);
 
@@ -42,7 +42,7 @@ public static class OrbatRoute
                .Select(x => new OrbatReponse
                {
                     Id = x.Id,
-                    IdParent = x.Parent.Id,
+                    IdParent = x.Parent != null ? x.Parent.Id : 0,
                     Titre = x.Titre,
                     Indicatif = x.Indicatif,
                     FrequenceRadio = x.FrequenceRadio,
@@ -160,7 +160,7 @@ public static class OrbatRoute
           return ok ? Results.NoContent() : Results.NotFound("L'element n'existe pas");
      }
 
-     static async Task<IResult> SupprimerAsync(
+     static IResult SupprimerAsync(
           [FromRoute(Name = "idOrbat")] int _idOrbat
      )
      {
@@ -173,22 +173,29 @@ public static class OrbatRoute
 
           var info = colOrbat.Query()
                .Where(x => x.Id == _idOrbat)
-               .Select(x => new { x.NomImage, IdParent = x.Parent.Id })
+               .Select(x => new { x.NomImage, IdParent = x.Parent != null ? x.Parent.Id : 0 })
                .FirstOrDefault();
 
+          if (info is null)
+               return Results.NotFound("L'element n'existe pas");
+
           if (!string.IsNullOrWhiteSpace(info.NomImage))
-               File.Delete(Path.Join(Environment.CurrentDirectory, Constant.CHEMIN_IMG_ORBAT + info.NomImage));
+          {
+               var chemin = Path.Join(Environment.CurrentDirectory, Constant.CHEMIN_IMG_ORBAT + Path.GetFileName(info.NomImage));
+               if (File.Exists(chemin))
+                    File.Delete(chemin);
+          }
 
           var listeEnfantDuParentAsupprimer = colOrbat.Query()
-               .Where(x => x.Parent.Id == _idOrbat)
+               .Where(x => x.Parent != null && x.Parent.Id == _idOrbat)
                .ToArray();
 
           foreach (var enfant in listeEnfantDuParentAsupprimer)
-               enfant.Parent = new Orbat { Id = info.IdParent };
+               enfant.Parent = info.IdParent > 0 ? new Orbat { Id = info.IdParent } : null;
 
           var ok = colOrbat.Delete(_idOrbat);
 
-          if(ok)
+          if(ok && listeEnfantDuParentAsupprimer.Length > 0)
                colOrbat.Update(listeEnfantDuParentAsupprimer);
 
           return ok ? Results.NoContent() : Results.NotFound();

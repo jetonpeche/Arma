@@ -20,6 +20,7 @@ import { ParametreService } from '@services/ParametreService';
 import { SnackBarService } from '@services/SnackBarService';
 import { MatSliderModule } from '@angular/material/slider';
 import { ModalPreset } from '@modals/modal-preset/modal-preset';
+import { ModalSupprimerCompte } from '@modals/modal-supprimer-compte/modal-supprimer-compte';
 
 @Component({
   selector: 'app-root',
@@ -357,6 +358,20 @@ export class App implements OnInit
         this.dialog.open(ModalPreset, {
             width: this.estMobile ? "95%" : "50%", 
             maxWidth: "100vw",
+        });
+    }
+
+    protected OuvrirModalSupprimerCompte(): void
+    {
+        const ref = this.dialog.open(ModalSupprimerCompte, {
+            width: this.estMobile ? "95%" : "540px",
+            maxWidth: "100vw"
+        });
+
+        ref.afterClosed().subscribe((supprime: boolean) =>
+        {
+            if (supprime)
+                this.FinaliserDeconnexion();
         });
     }
 

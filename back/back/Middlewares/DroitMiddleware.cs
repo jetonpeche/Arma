@@ -64,7 +64,7 @@ public class DroitMiddleware : IEndpointFilter
                return droitGroupe.PeutVoirLogs ? await next(context) : Results.Forbid();
 
           if (nomMapGroupe is "personnage" && routeSplit.Length > 3 && routeSplit[3] == "lister-comptes")
-               return droitGroupe.PeutVoirComptes ? await next(context) : Results.Forbid();
+               return (droitGroupe.PeutVoirComptes || droitGroupe.PeutSupprimerCompte) ? await next(context) : Results.Forbid();
 
           if (nomMapGroupe is "vote" && verbeHttp == HttpMethods.Put && routeSplit.Length > 3 && routeSplit[3] == "config")
                return droitGroupe.PeutConfigurerVotes ? await next(context) : Results.Forbid();

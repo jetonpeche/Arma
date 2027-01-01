@@ -136,6 +136,7 @@ export class GestionDroitPage implements OnInit
         const badges: string[] = [];
         if (_groupe.peutVoirLogs) badges.push('Journaux');
         if (_groupe.peutVoirComptes) badges.push('Comptes');
+        if (_groupe.peutSupprimerCompte) badges.push('Suppr. Comptes');
         if (_groupe.peutConfigurerVotes) badges.push('Votes');
         if (_groupe.peutModifierBanque) badges.push('Banque');
         if (_groupe.peutAcheterVaisseau) badges.push('Achat Vaisseau');

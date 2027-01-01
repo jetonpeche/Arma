@@ -29,6 +29,7 @@ public sealed class DroitGroupe
      public bool PeutVoirLogs { get; set; }
      public bool PeutVoirComptes { get; set; }
      public bool PeutConfigurerVotes { get; set; }
+     public bool PeutSupprimerCompte { get; set; }
 
      /// <summary>
      /// Droit pour chaque Route du groupe de route
@@ -56,6 +57,7 @@ public sealed class DroitGroupe
           PeutVoirLogs = PeutVoirLogs,
           PeutVoirComptes = PeutVoirComptes,
           PeutConfigurerVotes = PeutConfigurerVotes,
+          PeutSupprimerCompte = PeutSupprimerCompte,
           ListeDroit = trierRoutes ? [.. ListeDroit.OrderBy(y => y.RouteGroupe)] : [.. ListeDroit]
      };
 }

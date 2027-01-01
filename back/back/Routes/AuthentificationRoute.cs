@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using back.Extensions;
 using back.Models;
@@ -55,10 +56,24 @@ public static class AuthentificationRoute
                .WithDescription("Délier son compte Discord")
                .ProducesNoContent();
 
+          builder.MapDelete("supprimer-compte", SupprimerCompteAsync)
+               .WithDescription("Supprimer définitivement son propre compte et toutes les données associées")
+               .RequireRateLimiting("auth-anti-spam")
+               .ProducesBadRequest()
+               .ProducesNotFound()
+               .ProducesNoContent();
+
+          builder.MapDelete("supprimer-compte/{_idCompte:int}", SupprimerCompteParIdAsync)
+               .WithDescription("Supprimer définitivement le compte d'un autre utilisateur (droit PeutSupprimerCompte requis)")
+               .RequireRateLimiting("auth-anti-spam")
+               .ProducesBadRequest()
+               .ProducesNotFound()
+               .ProducesNoContent();
+
           return builder;
      }
 
-     async static Task<IResult> ConnexionAsync(
+     static IResult ConnexionAsync(
           [FromServices] IMdpService _mdpServ,
           [FromServices] IJwtService _jwtServ,
           [FromBody] ConnexionRequete _requete
@@ -109,7 +124,7 @@ public static class AuthentificationRoute
           return Results.Extensions.Ok(retour, ConnexionReponseContext.Default);
      }
 
-     async static Task<IResult> InscriptionAsync(
+     static IResult InscriptionAsync(
           [FromServices] IMemoryCache _cache,
           [FromServices] IMdpService _mdpServ,
           [FromBody] InscriptionRequete _requete
@@ -201,7 +216,7 @@ public static class AuthentificationRoute
                if (idPerso <= 0)
                     return Results.Unauthorized();
 
-               string nonce = Guid.NewGuid().ToString("N");
+               string nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
                _cache.Set($"discord-link:{nonce}", idPerso, TimeSpan.FromMinutes(5));
                state = $"link:{nonce}";
           }
@@ -313,6 +328,195 @@ public static class AuthentificationRoute
           return Results.NoContent();
      }
 
+     static IResult SupprimerCompteAsync(
+          HttpContext _httpContext,
+          [FromServices] IMemoryCache _cache,
+          [FromBody] SupprimerCompteRequete _requete
+     )
+     {
+          if (string.IsNullOrWhiteSpace(_requete.Confirmation))
+               return Results.BadRequest("La confirmation est obligatoire.");
+
+          int idAppelant = _httpContext.RecupererIdPersonnage();
+          if (idAppelant <= 0)
+               return Results.Unauthorized();
+
+          using var db = new LiteDatabase(Constant.BDD_NOM);
+          var persoCol = db.GetCollection<Personnage>();
+
+          var appelant = persoCol.FindById(idAppelant);
+          if (appelant is null)
+               return Results.NotFound("Compte introuvable.");
+
+          int idCompte = appelant.IdCompte is > 0 ? appelant.IdCompte.Value : appelant.Id;
+          var comptePrincipal = appelant.Id == idCompte ? appelant : (persoCol.FindById(idCompte) ?? appelant);
+
+          if (string.IsNullOrWhiteSpace(comptePrincipal.Nom)
+              || !string.Equals(_requete.Confirmation.Trim(), comptePrincipal.Nom.Trim(), StringComparison.Ordinal))
+               return Results.BadRequest("Le texte de confirmation ne correspond pas.");
+
+          var (nbPersos, nbMorts) = PurgerCompte(db, idCompte);
+          _cache.Remove("listePartiellePersonnage");
+
+          // Journal d'audit anonymisé
+          back.Services.LogAuditService.Enregistrer(
+               db,
+               _httpContext,
+               "Sécurité",
+               "Suppression de compte",
+               $"Compte #{idCompte} supprimé définitivement par l'utilisateur ({nbPersos} personnage(s), {nbMorts} KIA/MIA).",
+               "Critique",
+               $"Compte #{idCompte}"
+          );
+
+          return Results.NoContent();
+     }
+
+     static IResult SupprimerCompteParIdAsync(
+          HttpContext _httpContext,
+          [FromServices] IMemoryCache _cache,
+          [FromRoute] int _idCompte,
+          [FromBody] SupprimerCompteRequete _requete
+     )
+     {
+          if (_idCompte <= 0)
+               return Results.BadRequest("Identifiant de compte invalide.");
+
+          if (string.IsNullOrWhiteSpace(_requete.Confirmation))
+               return Results.BadRequest("La confirmation est obligatoire.");
+
+          int idAppelant = _httpContext.RecupererIdPersonnage();
+          if (idAppelant <= 0)
+               return Results.Unauthorized();
+
+          using var db = new LiteDatabase(Constant.BDD_NOM);
+          var persoCol = db.GetCollection<Personnage>();
+
+          var appelant = persoCol.Include(x => x.DroitGroupe).FindById(idAppelant);
+          if (appelant is null)
+               return Results.Unauthorized();
+
+          if (appelant.IdCompte is > 0)
+               appelant = persoCol.Include(x => x.DroitGroupe).FindById(appelant.IdCompte.Value) ?? appelant;
+
+          if (appelant.DroitGroupe?.PeutSupprimerCompte != true)
+               return Results.Forbid();
+
+          var cible = persoCol.FindById(_idCompte);
+          if (cible is null)
+               return Results.NotFound("Compte introuvable.");
+
+          int idCompteCible = cible.IdCompte is > 0 ? cible.IdCompte.Value : cible.Id;
+          var comptePrincipalCible = cible.Id == idCompteCible ? cible : (persoCol.FindById(idCompteCible) ?? cible);
+
+          if (comptePrincipalCible.EstPnj)
+               return Results.BadRequest("Un PNJ ne possède pas de compte.");
+
+          if (string.IsNullOrWhiteSpace(comptePrincipalCible.Nom)
+              || !string.Equals(_requete.Confirmation.Trim(), comptePrincipalCible.Nom.Trim(), StringComparison.Ordinal))
+               return Results.BadRequest("Le texte de confirmation ne correspond pas.");
+
+          string nomCible = comptePrincipalCible.Nom;
+          var (nbPersos, nbMorts) = PurgerCompte(db, idCompteCible);
+          _cache.Remove("listePartiellePersonnage");
+
+          back.Services.LogAuditService.Enregistrer(
+               db,
+               _httpContext,
+               "Sécurité",
+               "Suppression de compte (administration)",
+               $"Compte #{idCompteCible} ({nomCible}) supprimé définitivement par {appelant.Nom} ({nbPersos} personnage(s), {nbMorts} KIA/MIA).",
+               "Critique",
+               appelant.Nom
+          );
+
+          return Results.NoContent();
+     }
+
+     static (int NbPersonnages, int NbMorts) PurgerCompte(LiteDatabase _db, int _idCompte)
+     {
+          var persoCol = _db.GetCollection<Personnage>();
+
+          var personnagesDuCompte = persoCol.Query()
+               .Where(x => x.Id == _idCompte || x.IdCompte == _idCompte)
+               .ToList();
+
+          var idsPersonnages = personnagesDuCompte.Select(x => x.Id).ToHashSet();
+
+          // 1. Photos et personnages secondaires liés
+          foreach (var p in personnagesDuCompte)
+          {
+               if (!string.IsNullOrWhiteSpace(p.NomFichierPhotoIdentite))
+               {
+                    var chemin = Path.Join(Environment.CurrentDirectory, Constant.CHEMIN_IMG_PERSONNAGE + Path.GetFileName(p.NomFichierPhotoIdentite));
+                    if (File.Exists(chemin))
+                         File.Delete(chemin);
+               }
+
+               if (p.PersonnageSecondaire is not null)
+               {
+                    var persoSec = _db.GetCollection<PersonnageSecondaire>().FindById(p.PersonnageSecondaire.Id);
+                    if (persoSec?.NomFichierPhotoIdentite is not null)
+                    {
+                         var cheminSec = Path.Join(Environment.CurrentDirectory, Constant.CHEMIN_IMG_PERSONNAGE + Path.GetFileName(persoSec.NomFichierPhotoIdentite));
+                         if (File.Exists(cheminSec))
+                              File.Delete(cheminSec);
+                    }
+                    _db.GetCollection<PersonnageSecondaire>().Delete(p.PersonnageSecondaire.Id);
+               }
+          }
+
+          // 2. Personnages morts (KIA/MIA) et historique de votes
+          int nbMorts = _db.GetCollection<PersonnageMort>().DeleteMany(x => x.IdCompte == _idCompte);
+          _db.GetCollection<VoteHistorique>().DeleteMany(x => x.IdCompte == _idCompte);
+
+          // 3. BoutiquePrix (retirer les références aux personnages du compte)
+          var boutiquePrixCol = _db.GetCollection<BoutiquePrix>();
+          var prixModifies = boutiquePrixCol.FindAll()
+               .Where(bp => bp.ListePersonnage.Any(p => idsPersonnages.Contains(p.Id)))
+               .ToList();
+          foreach (var bp in prixModifies)
+               bp.ListePersonnage.RemoveAll(p => idsPersonnages.Contains(p.Id));
+          if (prixModifies.Count > 0)
+               boutiquePrixCol.Update(prixModifies);
+
+          // 4. Slots ORBAT
+          var orbatCol = _db.GetCollection<Orbat>();
+          var orbats = orbatCol.FindAll().ToList();
+          var orbatsModifies = new List<Orbat>();
+          foreach (var orbat in orbats)
+          {
+               bool modifie = false;
+               foreach (var slot in orbat.ListeSlot)
+               {
+                    if (slot.Personnage is not null && idsPersonnages.Contains(slot.Personnage.Id))
+                    {
+                         slot.Personnage = null;
+                         modifie = true;
+                    }
+               }
+               if (modifie)
+                    orbatsModifies.Add(orbat);
+          }
+          if (orbatsModifies.Count > 0)
+               orbatCol.Update(orbatsModifies);
+
+          // 5. Propositions d'achat
+          var propCol = _db.GetCollection<PropositionAchat>();
+          var propIds = propCol.FindAll()
+               .Where(p => p.Personnage is not null && idsPersonnages.Contains(p.Personnage.Id))
+               .Select(p => p.Id)
+               .ToHashSet();
+          if (propIds.Count > 0)
+               propCol.DeleteMany(p => propIds.Contains(p.Id));
+
+          // 6. Suppression des personnages du compte
+          if (idsPersonnages.Count > 0)
+               persoCol.DeleteMany(p => idsPersonnages.Contains(p.Id));
+
+          return (idsPersonnages.Count, nbMorts);
+     }
+
      async static Task<(string Id, string Username)?> EchangerCodeDiscordAsync(
           IHttpClientFactory _httpFactory,
           IConfiguration _config,
@@ -366,3 +570,4 @@ public static class AuthentificationRoute
 
 public sealed record DiscordCodeRequete(string Code);
 public sealed record DiscordLierRequete(string Code, string State);
+public sealed record SupprimerCompteRequete(string Confirmation);

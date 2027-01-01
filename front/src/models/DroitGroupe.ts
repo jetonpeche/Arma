@@ -19,6 +19,7 @@ export type DroitGroupe =
     peutVoirLogs: boolean,
     peutVoirComptes: boolean,
     peutConfigurerVotes: boolean,
+    peutSupprimerCompte: boolean,
     listeDroit: Droit[]
 }
 

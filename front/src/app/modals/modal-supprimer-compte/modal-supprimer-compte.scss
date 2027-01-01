@@ -1,0 +1,116 @@
+.danger-modal-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 24px 0;
+    color: var(--mat-sys-error);
+
+    mat-icon {
+        font-size: 28px;
+        width: 28px;
+        height: 28px;
+    }
+
+    h2 {
+        margin: 0;
+        padding: 0;
+        font-size: 1.2rem;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--mat-sys-error);
+    }
+}
+
+.danger-content {
+    padding-top: 14px !important;
+}
+
+.danger-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    border: 1px solid color-mix(in srgb, var(--mat-sys-error) 55%, transparent);
+    border-left: 4px solid var(--mat-sys-error);
+    background-color: color-mix(in srgb, var(--mat-sys-error) 12%, transparent);
+    border-radius: 2px;
+    color: var(--mat-sys-on-surface);
+    font-size: 0.9rem;
+    line-height: 1.45;
+
+    mat-icon {
+        color: var(--mat-sys-error);
+        flex-shrink: 0;
+        margin-top: 2px;
+    }
+}
+
+.danger-list-title {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: var(--mat-sys-error);
+    margin-bottom: 8px;
+}
+
+.danger-list {
+    margin: 0 0 18px;
+    padding-left: 20px;
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.88rem;
+    line-height: 1.6;
+
+    li {
+        margin-bottom: 4px;
+    }
+}
+
+.confirm-box {
+    padding: 14px;
+    border: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 50%, transparent);
+    background-color: color-mix(in srgb, var(--mat-sys-surface-container) 55%, transparent);
+    border-radius: 4px;
+
+    .confirm-instruction {
+        margin: 0 0 12px;
+        font-size: 0.9rem;
+        color: var(--mat-sys-on-surface);
+    }
+
+    .confirm-target {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 3px;
+        font-family: 'Courier New', Courier, monospace;
+        font-weight: 900;
+        color: var(--mat-sys-error);
+        background-color: color-mix(in srgb, var(--mat-sys-error) 14%, transparent);
+        border: 1px solid color-mix(in srgb, var(--mat-sys-error) 40%, transparent);
+        user-select: all;
+    }
+
+    .confirm-field {
+        width: 100%;
+    }
+}
+
+.danger-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 24px 18px !important;
+
+    .btn-delete-confirm {
+        font-weight: 800;
+    }
+}
+
+:host-context(html.light-mode) {
+    .confirm-box {
+        background-color: #f6f8fa;
+    }
+}
