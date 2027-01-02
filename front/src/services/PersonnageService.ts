@@ -6,7 +6,7 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MonPersonnageRequete, Personnage, PersonnageModifierRequete, PersonnageRequete } from "@models/Personnage";
 import { PersonnageMort, PersonnageMort2Requete, PersonnageMortRequete } from "@models/PersonnageMort";
 import { PersonnageReserve } from "@models/PersonnageReserve";
-import { CompteAdmin } from "@models/CompteAdmin";
+import { CompteAdmin, CompteLeger } from "@models/CompteAdmin";
 
 export class PersonnageService
 {
@@ -47,6 +47,11 @@ export class PersonnageService
     ListerComptes(): Observable<CompteAdmin[]>
     {
         return this.http.get<CompteAdmin[]>(`${this.BASE_API}/lister-comptes`).pipe(takeUntilDestroyed(this.destroyRef));
+    }
+
+    ListerComptesLeger(): Observable<CompteLeger[]>
+    {
+        return this.http.get<CompteLeger[]>(`${this.BASE_API}/lister-comptes-leger`).pipe(takeUntilDestroyed(this.destroyRef));
     }
 
     AjouterMort(_personnage: PersonnageMort2Requete): Observable<void>

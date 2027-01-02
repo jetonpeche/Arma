@@ -9,6 +9,7 @@ import { PlaneteService } from '@services/PlaneteService';
 import { SpecialiteService } from '@services/SpecialiteService';
 import { PersonnageService } from '@services/PersonnageService';
 import { Personnage } from '@models/Personnage';
+import { CompteLeger } from '@models/CompteAdmin';
 import { SnackBarService } from '@services/SnackBarService';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { FormationLeger } from '@models/Formation';
@@ -43,7 +44,7 @@ export class AjouterModifierPersonnage implements OnInit
     protected dataSourceSpecialite = signal<AutocompleteDataSource[]>([]);
     protected listeFormation = signal<FormationLeger[]>([]);
     protected listeCampagne = signal<Campagne[]>([]);
-    protected listeCompte = signal<Personnage[]>([]);
+    protected listeCompte = signal<CompteLeger[]>([]);
     protected readonly EStatutDisparition = EStatutDisparition;
 
     private matDialogData = inject<Personnage>(MAT_DIALOG_DATA);
@@ -350,14 +351,11 @@ export class AjouterModifierPersonnage implements OnInit
 
   private ListerCompte(): void
   {
-    this.personnageServ.Lister().subscribe({
+    this.personnageServ.ListerComptesLeger().subscribe({
       next: (x) =>
       {
         const idActuel = this.matDialogData?.id;
-        const comptes = x
-          .filter(p => !p.idCompte && !p.estPnj && p.id !== idActuel)
-          .sort((a, b) => (a.nomDiscord || a.nom).localeCompare(b.nomDiscord || b.nom));
-        this.listeCompte.set(comptes);
+        this.listeCompte.set(x.filter(p => p.id !== idActuel));
       }
     });
   }

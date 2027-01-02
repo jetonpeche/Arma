@@ -37,7 +37,9 @@
                                 <mat-option [value]="null">Aucun (compte principal / indépendant)</mat-option>
                                 @for (compte of listeCompte(); track compte.id)
                                 {
-                                    <mat-option [value]="compte.id">{{ compte.nomDiscord }} — {{ compte.nom }}</mat-option>
+                                    <mat-option [value]="compte.id">
+                                        {{ compte.nomDiscord || compte.nom }}@if (compte.nomDiscord && compte.nomDiscord !== compte.nom) { — {{ compte.nom }} }@if (compte.estMort) { (K.I.A / M.I.A) }
+                                    </mat-option>
                                 }
                             </mat-select>
                         </mat-form-field>

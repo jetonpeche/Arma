@@ -15,3 +15,11 @@ export type CompteAdmin =
     personnagesMorts: PersonnageMort[];
     objetsAchetes: Boutique[];
 };
+
+export type CompteLeger =
+{
+    id: number;
+    nom: string;
+    nomDiscord: string;
+    estMort: boolean;
+};

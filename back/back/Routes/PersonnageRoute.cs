@@ -31,6 +31,10 @@ public static class PersonnageRoute
                .WithDescription("Lister les comptes avec leurs personnages et objets achetés (admin)")
                .Produces<CompteAdminReponse[]>();
 
+          builder.MapGet("lister-comptes-leger", ListerComptesLegerAsync)
+               .WithDescription("Lister tous les comptes (y compris dont le personnage principal est KIA/MIA) pour le rattachement")
+               .Produces<CompteLegerReponse[]>();
+
           builder.MapPost("ajouter", AjouterAsync)
                .WithDescription("Ajouter un nouveau personnage")
                .ProducesBadRequest()
@@ -263,6 +267,25 @@ public static class PersonnageRoute
                .ToArray();
 
           return Results.Extensions.Ok(listeReserve, PersonnageReserveReponseContext.Default);
+     }
+
+     static IResult ListerComptesLegerAsync()
+     {
+          using var db = new LiteDatabase(Constant.BDD_NOM);
+
+          var liste = db.GetCollection<Personnage>().FindAll()
+               .Where(x => !x.IdCompte.HasValue && (!x.EstPnj || !string.IsNullOrWhiteSpace(x.Login)))
+               .OrderBy(x => !string.IsNullOrWhiteSpace(x.NomDiscord) ? x.NomDiscord : x.Nom, StringComparer.OrdinalIgnoreCase)
+               .Select(x => new CompteLegerReponse
+               {
+                    Id = x.Id,
+                    Nom = x.Nom,
+                    NomDiscord = x.NomDiscord,
+                    EstMort = x.EstMort
+               })
+               .ToArray();
+
+          return Results.Extensions.Ok(liste, CompteAdminReponseContext.Default);
      }
 
      static async Task<IResult> ListerComptesAsync(HttpContext _httpContext)
